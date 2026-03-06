@@ -1,0 +1,4420 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>SHUTTLE MASTER PRO</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+    
+    <!-- Tesseract OCR -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --bg: #0a0e1a; --card: #1e293b; --text: #f1f5f9;
+            --t1: #2563eb; --t2a: #f97316; --t2b: #10b981; --t2c: #ef4444; --svq: #e879f9;
+            --border: #334155;
+        }
+        
+        body.light-mode {
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #0f172a;
+            --border: #e2e8f0;
+        }
+        
+        body {
+            transition: background-color 0.3s, color 0.3s;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); }
+        
+        .nav-container {
+            background: #0f172a;
+            border-bottom: 2px solid #1e293b;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        
+        .nav-logo {
+            font-size: 1.2rem;
+            font-weight: 900;
+            color: #fbbf24;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .nav-tabs {
+            display: flex;
+            gap: 6px;
+        }
+        
+        .nav-tab {
+            padding: 8px 16px;
+            background: transparent;
+            border: none;
+            color: #64748b;
+            font-weight: 700;
+            cursor: pointer;
+            border-radius: 6px;
+            font-size: 0.85rem;
+        }
+        
+        .nav-tab:hover { background: rgba(59, 130, 246, 0.1); color: #3b82f6; }
+        .nav-tab.active { background: #3b82f6; color: white; }
+        
+        .nav-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        
+        .date-selector {
+            padding: 6px 12px;
+            background: var(--card);
+            border: 1px solid #334155;
+            color: white;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        
+        .btn-nav {
+            padding: 8px 14px;
+            background: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 0.85rem;
+        }
+        
+        .main-container {
+            padding: 15px;
+        }
+        
+        .view {
+            display: none;
+        }
+        
+        .view.active {
+            display: block;
+        }
+        
+        .dashboard-top {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 15px;
+            align-items: stretch;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 12px;
+            flex: 1;
+        }
+        
+        .stat-card {
+            background: var(--card);
+            border-radius: 10px;
+            padding: 12px;
+            border: 1px solid #334155;
+        }
+        
+        .stat-label {
+            font-size: 0.7rem;
+            color: #94a3b8;
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-bottom: 6px;
+        }
+        
+        .stat-value {
+            font-size: 1.6rem;
+            font-weight: 900;
+        }
+        
+        .clock-card {
+            background: var(--card);
+            border-radius: 10px;
+            padding: 12px 20px;
+            border: 1px solid #334155;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 140px;
+        }
+        
+        .clock-time {
+            font-size: 1.4rem;
+            font-weight: 900;
+            color: #3b82f6;
+        }
+        
+        .section-card {
+            background: var(--card);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border: 1px solid #334155;
+        }
+        
+        .section-header {
+            font-size: 0.85rem;
+            color: #94a3b8;
+            font-weight: 700;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .landing-item {
+            display: flex;
+            gap: 15px;
+            padding: 8px 12px;
+            background: rgba(59, 130, 246, 0.05);
+            border-radius: 6px;
+            margin-bottom: 5px;
+            border-left: 3px solid #3b82f6;
+            font-size: 0.8rem;
+            align-items: center;
+        }
+        
+        .landing-item.landed {
+            background: rgba(239, 68, 68, 0.15);
+            border-left-color: #ef4444;
+            animation: landing-alert 1.5s ease-in-out infinite;
+        }
+        
+        /* SEVILLA DASHBOARD - SUAVE Y DISCRETO */
+        .landing-item.sevilla {
+            background: linear-gradient(135deg, rgba(232, 121, 249, 0.08) 0%, rgba(168, 85, 247, 0.05) 100%) !important;
+            border-left: 3px solid rgba(232, 121, 249, 0.4) !important;
+            box-shadow: 0 0 10px rgba(232, 121, 249, 0.1) !important;
+        }
+        
+        @keyframes landing-alert {
+            0%, 100% { 
+                background: rgba(239, 68, 68, 0.15);
+                box-shadow: 0 0 0 rgba(239, 68, 68, 0.4);
+            }
+            50% { 
+                background: rgba(239, 68, 68, 0.25);
+                box-shadow: 0 0 20px rgba(239, 68, 68, 0.6);
+            }
+        }
+        
+        .landing-time-block {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+        }
+        
+        .landing-time {
+            font-size: 1.3rem;
+            font-weight: 900;
+            color: #3b82f6;
+            text-align: center;
+        }
+        
+        .landing-time.landed-time {
+            color: #ef4444;
+        }
+        
+        .landing-countdown {
+            font-size: 0.85rem;
+            color: #10b981;
+            text-align: center;
+            font-weight: 700;
+            background: rgba(16, 185, 129, 0.1);
+            padding: 3px 8px;
+            border-radius: 5px;
+        }
+        
+        .countdown-urgent {
+            color: #ef4444;
+            background: rgba(239, 68, 68, 0.1);
+            animation: blink 1s infinite;
+        }
+        
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+        
+        @keyframes pulse-green {
+            0%, 100% { 
+                transform: scale(1);
+                background: #25D366;
+            }
+            50% { 
+                transform: scale(1.15);
+                background: #1ea952;
+            }
+        }
+        
+        .landing-info {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+        
+        .landing-flight {
+            font-weight: 700;
+            color: #3b82f6;
+            cursor: pointer;
+        }
+        
+        .landing-flight:hover {
+            text-decoration: underline;
+        }
+        
+        .landing-client {
+            font-size: 0.8rem;
+            color: #94a3b8;
+        }
+        
+        .landing-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        
+        .inp-mini {
+            background: rgba(15, 23, 42, 0.5);
+            border: 1px solid #334155;
+            color: white;
+            padding: 4px 6px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            width: 100%;
+        }
+        
+        .waiting-item {
+            display: flex;
+            gap: 15px;
+            padding: 8px 12px;
+            background: rgba(245, 158, 11, 0.05);
+            border-radius: 6px;
+            margin-bottom: 5px;
+            border-left: 3px solid #f59e0b;
+            font-size: 0.75rem;
+            align-items: center;
+        }
+        
+        .waiting-item.critical {
+            background: rgba(239, 68, 68, 0.1);
+            border-left-color: #ef4444;
+            animation: blink-critical 1s infinite;
+        }
+        
+        @keyframes blink-critical {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        .waiting-timer {
+            font-size: 1.5rem;
+            font-weight: 900;
+            text-align: center;
+        }
+        
+        .timer-ok { color: #10b981; }
+        .timer-warning { color: #f59e0b; }
+        .timer-critical { color: #ef4444; }
+        
+        .waiting-status {
+            font-size: 0.65rem;
+            color: #64748b;
+            text-align: center;
+        }
+        
+        .waiting-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        
+        .waiting-client {
+            font-weight: 700;
+            font-size: 0.9rem;
+        }
+        
+        .waiting-details {
+            font-size: 0.75rem;
+            color: #94a3b8;
+        }
+        
+        .waiting-actions {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+        }
+        
+        .btn-action {
+            flex: 1;
+            padding: 6px 8px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 0.7rem;
+        }
+        
+        .btn-call { background: #3b82f6; color: white; }
+        .btn-contacted { background: #10b981; color: white; }
+        .btn-noshow { background: #ef4444; color: white; }
+        
+        .controls-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            gap: 8px;
+        }
+        
+        .search-input {
+            flex: 1;
+            padding: 8px 12px;
+            background: var(--card);
+            border: 1px solid #334155;
+            color: white;
+            border-radius: 6px;
+            font-size: 0.85rem;
+        }
+        
+        .btn-primary {
+            padding: 8px 16px;
+            background: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 0.85rem;
+        }
+        
+        .btn-success {
+            padding: 8px 16px;
+            background: #10b981;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 0.85rem;
+        }
+        
+        .bulk-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        
+        .bulk-btn {
+            padding: 6px 12px;
+            background: #ef4444;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 0.75rem;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0 6px;
+            font-size: 0.8rem;
+        }
+        
+        th {
+            padding: 6px;
+            text-align: left;
+            font-size: 0.7rem;
+            color: #94a3b8;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        
+        td {
+            background: var(--card);
+            padding: 8px 6px;
+            border-top: 1px solid #334155;
+            border-bottom: 1px solid #334155;
+        }
+        
+        td:first-child {
+            border-left: 1px solid #334155;
+            border-radius: 8px 0 0 8px;
+        }
+        
+        td:last-child {
+            border-right: 1px solid #334155;
+            border-radius: 0 8px 8px 0;
+        }
+        
+        /* SEVILLA GESTIÓN - SUAVE Y DISCRETO */
+        .is-svq td {
+            background: linear-gradient(135deg, rgba(232, 121, 249, 0.12) 0%, rgba(168, 85, 247, 0.08) 100%) !important;
+            border-top: 2px solid rgba(232, 121, 249, 0.4) !important;
+            border-bottom: 2px solid rgba(232, 121, 249, 0.4) !important;
+            box-shadow: inset 0 0 20px rgba(232, 121, 249, 0.08) !important;
+        }
+        
+        .inp {
+            background: transparent;
+            border: none;
+            color: white;
+            width: 100%;
+            outline: none;
+            font-family: inherit;
+            font-size: 0.8rem;
+        }
+        
+        .t-badge, .veh-badge {
+            width: 100%;
+            padding: 6px 0;
+            border-radius: 6px;
+            color: white;
+            font-weight: 900;
+            cursor: pointer;
+            border: none;
+            font-size: 0.75rem;
+        }
+        
+        .bg-t1 { background: var(--t1); }
+        .bg-t2a { background: var(--t2a); }
+        .bg-t2b { background: var(--t2b); }
+        .bg-t2c { background: var(--t2c); }
+        .bg-svq { background: var(--svq); color: #000 !important; }
+        .bg-tx { background: #64748b; }
+        .bg-mv { background: #dc2626; }
+        .bg-shuttle { background: #10b981; }
+        
+        .btn-wa {
+            background: #25D366;
+            color: white;
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+        
+        .btn-cancel {
+            background: #dc2626;
+            color: white;
+            border: none;
+            width: 28px;
+            height: 28px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+        
+        .select-checkbox {
+            width: 14px;
+            height: 14px;
+            margin-right: 4px;
+            cursor: pointer;
+        }
+        
+        .paste-area {
+            width: 100%;
+            padding: 30px;
+            background: rgba(59, 130, 246, 0.05);
+            border: 2px dashed #334155;
+            border-radius: 8px;
+            text-align: center;
+            color: #64748b;
+            font-size: 0.9rem;
+            cursor: pointer;
+            margin-bottom: 15px;
+        }
+        
+        .paste-area:hover {
+            border-color: #3b82f6;
+            color: #3b82f6;
+        }
+        
+        .noshow-filters {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            align-items: center;
+        }
+        
+        .filter-input {
+            padding: 8px 12px;
+            background: var(--card);
+            border: 1px solid #334155;
+            color: white;
+            border-radius: 6px;
+            font-size: 0.85rem;
+        }
+        
+        .noshow-item {
+            background: var(--card);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 12px;
+            border-left: 4px solid #ef4444;
+            position: relative;
+        }
+        
+        .noshow-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 10px;
+        }
+        
+        .noshow-client {
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+        
+        .noshow-date {
+            font-size: 0.75rem;
+            color: #64748b;
+        }
+        
+        .noshow-details {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 10px;
+            font-size: 0.8rem;
+        }
+        
+        .noshow-evidence {
+            margin-top: 10px;
+        }
+        
+        .evidence-images {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+        
+        .evidence-img {
+            width: 80px;
+            height: 80px;
+            object-fit: cover;
+            border-radius: 6px;
+            border: 2px solid #334155;
+            cursor: pointer;
+        }
+        
+        .evidence-img:hover {
+            border-color: #3b82f6;
+        }
+        
+        .btn-upload-photo {
+            width: 80px;
+            height: 80px;
+            background: #1e293b;
+            border: 2px dashed #334155;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: #64748b;
+            font-size: 0.7rem;
+            text-align: center;
+            flex-direction: column;
+        }
+        
+        .btn-upload-photo:hover {
+            border-color: #3b82f6;
+            color: #3b82f6;
+        }
+        
+        .btn-delete-noshow {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #ef4444;
+            color: white;
+            border: none;
+            width: 28px;
+            height: 28px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 25px;
+            max-width: 450px;
+            width: 90%;
+            border: 2px solid #334155;
+        }
+        
+        .modal-header {
+            font-size: 1.3rem;
+            font-weight: 900;
+            margin-bottom: 15px;
+            color: #ef4444;
+        }
+        
+        .modal-body {
+            margin-bottom: 15px;
+        }
+        
+        .modal-field {
+            margin-bottom: 12px;
+        }
+        
+        .modal-label {
+            display: block;
+            font-size: 0.8rem;
+            color: #94a3b8;
+            margin-bottom: 4px;
+            font-weight: 600;
+        }
+        
+        .modal-input {
+            width: 100%;
+            padding: 8px;
+            background: #0f172a;
+            border: 1px solid #334155;
+            color: white;
+            border-radius: 6px;
+            font-size: 0.85rem;
+        }
+        
+        .modal-actions {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+        }
+        
+        .btn-modal {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 0.85rem;
+        }
+        
+        .btn-modal-cancel {
+            background: #64748b;
+            color: white;
+        }
+        
+        .btn-modal-confirm {
+            background: #ef4444;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+
+<div class="nav-container">
+    <div class="nav-logo">
+        <i class="fas fa-plane-departure"></i>
+        SHUTTLE MASTER PRO
+    </div>
+    <div class="nav-tabs">
+        <button class="nav-tab active" onclick="switchView('dashboard')">
+            <i class="fas fa-tachometer-alt"></i> Dashboard
+        </button>
+        <button class="nav-tab" onclick="switchView('gestion')">
+            <i class="fas fa-list"></i> Gestión
+        </button>
+        <button class="nav-tab" onclick="switchView('completados')">
+            <i class="fas fa-check-circle"></i> Completados
+        </button>
+        <button class="nav-tab" onclick="switchView('archivo')">
+            <i class="fas fa-times-circle"></i> NO-SHOWS
+        </button>
+        <button class="nav-tab" onclick="switchView('conductores')">
+            <i class="fas fa-users"></i> Conductores
+        </button>
+        <button class="nav-tab" onclick="switchView('ajustes')">
+            <i class="fas fa-cog"></i> Ajustes
+        </button>
+    </div>
+    <div class="nav-actions">
+        <span id="syncIndicator" style="font-size:1.2rem; cursor:pointer;" onclick="saveToFirebase()" title="Sincronización con Firebase">☁️</span>
+        <button id="notifButton" onclick="solicitarPermisoNotificaciones()" style="padding:6px 12px; background:var(--card); border:1px solid var(--border); color:var(--text); border-radius:6px; cursor:pointer; font-size:0.9rem;" title="Activar notificaciones">
+            🔔
+        </button>
+        <button onclick="testNotificacion()" style="padding:6px 12px; background:var(--card); border:1px solid var(--border); color:var(--text); border-radius:6px; cursor:pointer; font-size:0.9rem;" title="Probar notificación">
+            🧪
+        </button>
+        <button onclick="verificarConfiguracion()" style="padding:6px 12px; background:var(--card); border:1px solid var(--border); color:var(--text); border-radius:6px; cursor:pointer; font-size:0.9rem;" title="Verificar configuración">
+            🔍
+        </button>
+        <button id="themeToggle" onclick="toggleTheme()" style="padding:6px 12px; background:var(--card); border:1px solid var(--border); color:var(--text); border-radius:6px; cursor:pointer; font-size:1rem;">
+            🌙
+        </button>
+        <input type="date" id="workDate" class="date-selector" onchange="cambiarDia()">
+        <button class="btn-nav" onclick="document.getElementById('excelInput').click()">
+            <i class="fas fa-file-excel"></i> Importar
+        </button>
+        <input type="file" id="excelInput" style="display:none">
+    </div>
+</div>
+
+<div class="main-container">
+    
+    <div id="dashboardView" class="view active">
+        
+        <div class="dashboard-top">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">Total Hoy</div>
+                    <div class="stat-value" id="statTotal">0</div>
+                </div>
+                <div class="stat-card" style="cursor:pointer;" onclick="switchView('completados')" title="Click para ver completados">
+                    <div class="stat-label">Completados</div>
+                    <div class="stat-value" style="color:#10b981" id="statCompleted">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">En Proceso</div>
+                    <div class="stat-value" style="color:#f59e0b" id="statPending">0</div>
+                </div>
+                <div class="stat-card" style="cursor:pointer;" onclick="switchView('archivo')" title="Click para ver NO-SHOWS">
+                    <div class="stat-label">No-Shows</div>
+                    <div class="stat-value" style="color:#ef4444" id="statNoShows">0</div>
+                </div>
+                <div class="stat-card" style="background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(37, 99, 235, 0.05) 100%);">
+                    <div class="stat-label">✈️ Barcelona</div>
+                    <div class="stat-value" style="color:#3b82f6" id="statBCN">0</div>
+                </div>
+                <div class="stat-card" style="background: linear-gradient(135deg, rgba(232, 121, 249, 0.1) 0%, rgba(168, 85, 247, 0.05) 100%);">
+                    <div class="stat-label">✈️ Sevilla</div>
+                    <div class="stat-value" style="color:#e879f9" id="statSVQ">0</div>
+                </div>
+            </div>
+            <div class="clock-card">
+                <div class="clock-time" id="dashClock">00:00:00</div>
+            </div>
+        </div>
+        
+        <div class="section-card" id="verificacionesSection" style="display:none;">
+            <div class="section-header" style="background:#f59e0b; color:white;">
+                <i class="fas fa-exclamation-triangle"></i> Verificaciones Pendientes
+            </div>
+            <div id="verificacionesList"></div>
+        </div>
+        
+        <div class="section-card">
+            <div class="section-header">
+                <i class="fas fa-plane-arrival"></i> Próximos Aterrizajes
+            </div>
+            <div id="landingsList"></div>
+        </div>
+        
+        <div class="section-card">
+            <div class="section-header">
+                <i class="fas fa-clock"></i> En Pista - Esperando
+            </div>
+            <div id="waitingList"></div>
+        </div>
+        
+    </div>
+    
+    <div id="gestionView" class="view">
+        
+        <div class="controls-bar">
+            <input type="text" id="searchInput" class="search-input" placeholder="🔍 Buscar..." oninput="renderGestion()">
+            <div style="display:flex; gap:8px;">
+                <button class="btn-primary" id="filterAll" onclick="setAirportFilter('ALL')" style="background:#3b82f6">
+                    TODOS
+                </button>
+                <button class="btn-primary" id="filterBCN" onclick="setAirportFilter('BCN')" style="background:#64748b">
+                    BCN
+                </button>
+                <button class="btn-primary" id="filterSVQ" onclick="setAirportFilter('SVQ')" style="background:#64748b">
+                    SEVILLA
+                </button>
+            </div>
+            <button class="btn-primary" onclick="nuevoServicio()">
+                <i class="fas fa-plus"></i> Nuevo
+            </button>
+            <button class="btn-success" onclick="asignarAutomaticamente()" style="background:#f59e0b;">
+                <i class="fas fa-magic"></i> Asignar Auto
+            </button>
+            <button class="btn-success" onclick="mostrarPasteArea()">
+                <i class="fas fa-paste"></i> Pegar
+            </button>
+        </div>
+        
+        <div id="pasteArea" class="paste-area" style="display:none;" contenteditable="true" onpaste="handlePaste(event)">
+            Pega aquí (Ctrl+V)<br>
+            <small>REF | H.PROG | VUELO | H.ATERR | VEH | PAX | CLIENTE | LOC | TEL | AGENCIA</small>
+        </div>
+        
+        <div class="bulk-actions">
+            <label style="font-size:0.8rem; color:#94a3b8;">
+                <input type="checkbox" id="selectAll" onclick="toggleSelectAll()">
+                Todos
+            </label>
+            <button class="bulk-btn" style="background:#25D366; color:white;" onclick="enviarWhatsAppLote()">
+                <i class="fab fa-whatsapp"></i> WhatsApp a seleccionados
+            </button>
+            <button class="bulk-btn" onclick="eliminarSeleccionados()">
+                <i class="fas fa-trash"></i> Eliminar
+            </button>
+        </div>
+        
+        <table>
+            <thead>
+                <tr>
+                    <th style="width:70px">REF</th>
+                    <th style="width:60px">H.PROG</th>
+                    <th style="width:90px">VUELO</th>
+                    <th style="width:70px">H.ATERR</th>
+                    <th style="width:70px">TERM</th>
+                    <th style="width:100px">VEH</th>
+                    <th style="width:120px">CLIENTE</th>
+                    <th style="width:90px">LOC</th>
+                    <th style="width:100px">TEL</th>
+                    <th style="width:110px">AGENCIA</th>
+                    <th style="width:90px">ACC</th>
+                </tr>
+            </thead>
+            <tbody id="gestionTableBody"></tbody>
+        </table>
+        
+    </div>
+    
+    <div id="completadosView" class="view">
+        <div class="section-card">
+            <div class="section-header">
+                <i class="fas fa-check-circle"></i> Servicios Completados Hoy
+            </div>
+            
+            <div style="display:flex; gap:10px; margin-bottom:15px; align-items:center;">
+                <button class="btn-primary" onclick="descargarCompletados()">
+                    <i class="fas fa-download"></i> Descargar Excel
+                </button>
+                <button class="btn-success" onclick="toggleReportAgencias()">
+                    <i class="fas fa-chart-bar"></i> Report por Agencia
+                </button>
+            </div>
+            
+            <div id="reportAgencias" style="display:none; margin-bottom:20px;"></div>
+            
+            <div id="completadosList"></div>
+        </div>
+    </div>
+    
+    <div id="archivoView" class="view">
+        <div class="section-card">
+            <div class="section-header">
+                <i class="fas fa-folder-open"></i> Archivo NO-SHOWS
+            </div>
+            
+            <div class="noshow-filters">
+                <input type="date" id="filterDateFrom" class="filter-input" onchange="renderArchivo()">
+                <span style="color:#64748b">a</span>
+                <input type="date" id="filterDateTo" class="filter-input" onchange="renderArchivo()">
+                <button class="btn-primary" onclick="exportarNoshows()">
+                    <i class="fas fa-download"></i> Descargar
+                </button>
+            </div>
+            
+            <div id="noshowArchiveList"></div>
+        </div>
+    </div>
+    
+    <div id="conductoresView" class="view">
+        <div class="section-card">
+            <div class="section-header">
+                <i class="fas fa-users"></i> Gestión de Conductores
+            </div>
+            
+            <div style="background:rgba(59,130,246,0.1); padding:15px; border-radius:8px; margin-bottom:20px;">
+                <h3 style="margin-bottom:10px;">📅 TURNOS SEMANALES</h3>
+                <p style="font-size:0.85rem; color:#94a3b8; margin-bottom:15px;">
+                    Sube los Excel semanales cada lunes. El sistema cargará automáticamente los conductores de cada día.
+                </p>
+                
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px; margin-bottom:10px;">
+                    <div style="background:rgba(232,121,249,0.1); padding:15px; border-radius:8px;">
+                        <h4 style="color:#e879f9; margin-bottom:10px;">✈️ SEVILLA</h4>
+                        <div style="display:flex; flex-direction:column; gap:8px;">
+                            <button class="btn-success" onclick="document.getElementById('excelSevillaDiaInput').click()" style="width:100%;">
+                                <i class="fas fa-sun"></i> Turno Día
+                            </button>
+                            <input type="file" id="excelSevillaDiaInput" accept=".xlsx,.xls" style="display:none" onchange="subirExcelSemanal(event, 'sevilla', 'dia')">
+                            
+                            <button class="btn-primary" onclick="document.getElementById('excelSevillaNocheInput').click()" style="width:100%; background:#1e293b;">
+                                <i class="fas fa-moon"></i> Turno Noche
+                            </button>
+                            <input type="file" id="excelSevillaNocheInput" accept=".xlsx,.xls" style="display:none" onchange="subirExcelSemanal(event, 'sevilla', 'noche')">
+                        </div>
+                    </div>
+                    
+                    <div style="background:rgba(59,130,246,0.1); padding:15px; border-radius:8px;">
+                        <h4 style="color:#3b82f6; margin-bottom:10px;">✈️ BARCELONA</h4>
+                        <div style="display:flex; flex-direction:column; gap:8px;">
+                            <button class="btn-success" onclick="document.getElementById('excelBarcelonaDiaInput').click()" style="width:100%;">
+                                <i class="fas fa-sun"></i> Turno Día
+                            </button>
+                            <input type="file" id="excelBarcelonaDiaInput" accept=".xlsx,.xls" style="display:none" onchange="subirExcelSemanal(event, 'barcelona', 'dia')">
+                            
+                            <button class="btn-primary" onclick="document.getElementById('excelBarcelonaNocheInput').click()" style="width:100%; background:#1e293b;">
+                                <i class="fas fa-moon"></i> Turno Noche
+                            </button>
+                            <input type="file" id="excelBarcelonaNocheInput" accept=".xlsx,.xls" style="display:none" onchange="subirExcelSemanal(event, 'barcelona', 'noche')">
+                        </div>
+                    </div>
+                </div>
+                
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    <button class="btn-primary" onclick="verTurnosSemanales()">
+                        <i class="fas fa-calendar-week"></i> Ver Turnos Guardados
+                    </button>
+                    
+                    <button class="btn-secondary" onclick="limpiarTurnosSemanales()">
+                        <i class="fas fa-trash"></i> Limpiar Semana
+                    </button>
+                </div>
+            </div>
+            
+            <div style="display:flex; gap:10px; margin-bottom:15px; flex-wrap:wrap;">
+                <button class="btn-primary" onclick="cargarConductoresHoy()">
+                    <i class="fas fa-sync"></i> Cargar Conductores de Hoy
+                </button>
+                <button class="btn-primary" onclick="mostrarImportarTurnos()">
+                    <i class="fas fa-keyboard"></i> Pegar Turnos
+                </button>
+                <button class="btn-primary" onclick="document.getElementById('fotoTurnosInput').click()">
+                    <i class="fas fa-camera"></i> Subir Foto
+                </button>
+                <input type="file" id="fotoTurnosInput" accept="image/*" style="display:none" onchange="procesarFotoTurnos(event)">
+                <button class="btn-success" onclick="document.getElementById('excelTurnosInput').click()">
+                    <i class="fas fa-file-excel"></i> Excel Día Específico
+                </button>
+                <input type="file" id="excelTurnosInput" accept=".xlsx,.xls" style="display:none" onchange="procesarExcelSemanal(event)">
+                <button class="btn-success" onclick="nuevoConductor()">
+                    <i class="fas fa-plus"></i> Añadir Conductor
+                </button>
+                <button class="btn-primary" onclick="renderConductores()">
+                    <i class="fas fa-sync"></i> Actualizar
+                </button>
+            </div>
+            
+            <div id="importTurnosArea" style="display:none; margin-bottom:20px; padding:15px; background:rgba(59,130,246,0.1); border-radius:8px;">
+                <h3 style="margin-bottom:10px;">📋 Importar Turnos</h3>
+                <p style="font-size:0.85rem; color:#94a3b8; margin-bottom:10px;">Pega los turnos desde tu Excel (una línea por conductor):</p>
+                <textarea id="turnosTextarea" style="width:100%; height:200px; padding:10px; background:var(--card); color:var(--text); border:1px solid var(--border); border-radius:4px; font-family:monospace; font-size:0.85rem;" placeholder="Ejemplo:
+V129 | C-92 | Yoimar José | 16:15
+V133 | C-103 | Sergio Campano | 16:15
+..."></textarea>
+                <div style="display:flex; gap:10px; margin-top:10px;">
+                    <button class="btn-success" onclick="procesarTurnos()">
+                        <i class="fas fa-check"></i> Procesar
+                    </button>
+                    <button class="btn-secondary" onclick="cerrarImportTurnos()">
+                        Cancelar
+                    </button>
+                </div>
+            </div>
+            
+            <div id="conductoresList" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:15px;">
+                <!-- Conductores se renderizan aquí -->
+            </div>
+        </div>
+    </div>
+    
+    <div id="ajustesView" class="view">
+        <div class="section-card">
+            <div class="section-header">
+                <i class="fas fa-cog"></i> Configuración del Sistema
+            </div>
+            
+            <!-- PLANTILLA WHATSAPP -->
+            <div style="background:rgba(37,211,102,0.1); padding:20px; border-radius:8px; margin-bottom:20px;">
+                <h3 style="color:#25D366; margin-bottom:10px;">📱 Plantilla WhatsApp</h3>
+                <p style="font-size:0.85rem; color:#64748b; margin-bottom:15px;">
+                    Personaliza el mensaje que se envía a los clientes. Variables disponibles: {cliente}, {terminal}, {ubicacion}, {enlace}, {loc}
+                </p>
+                
+                <textarea id="plantillaWhatsApp" style="width:100%; height:400px; padding:15px; background:var(--card); color:var(--text); border:1px solid var(--border); border-radius:8px; font-family:monospace; font-size:0.9rem;"></textarea>
+                
+                <div style="display:flex; gap:10px; margin-top:15px;">
+                    <button class="btn-success" onclick="guardarPlantillaWhatsApp()">
+                        <i class="fas fa-save"></i> Guardar Plantilla
+                    </button>
+                    <button class="btn-secondary" onclick="restaurarPlantillaDefault()">
+                        <i class="fas fa-undo"></i> Restaurar Por Defecto
+                    </button>
+                    <button class="btn-primary" onclick="previsualizarMensaje()">
+                        <i class="fas fa-eye"></i> Vista Previa
+                    </button>
+                </div>
+            </div>
+            
+            <!-- PUNTOS DE RECOGIDA -->
+            <div style="background:rgba(59,130,246,0.1); padding:20px; border-radius:8px; margin-bottom:20px;">
+                <h3 style="color:#3b82f6; margin-bottom:10px;">📍 Puntos de Recogida</h3>
+                <p style="font-size:0.85rem; color:#64748b; margin-bottom:15px;">
+                    Configura los puntos de recogida para cada terminal
+                </p>
+                
+                <div id="puntosRecogidaList" style="display:grid; gap:15px;">
+                    <!-- Se renderizan aquí -->
+                </div>
+                
+                <button class="btn-success" onclick="añadirPuntoRecogida()" style="margin-top:15px;">
+                    <i class="fas fa-plus"></i> Añadir Punto
+                </button>
+            </div>
+            
+            <!-- TELÉFONOS AGENCIAS -->
+            <div style="background:rgba(245,158,11,0.1); padding:20px; border-radius:8px;">
+                <h3 style="color:#f59e0b; margin-bottom:10px;">📞 Teléfonos de Agencias</h3>
+                <p style="font-size:0.85rem; color:#64748b; margin-bottom:15px;">
+                    Gestiona los contactos de las agencias
+                </p>
+                
+                <div id="agenciasList" style="display:grid; gap:10px;">
+                    <!-- Se renderizan aquí -->
+                </div>
+                
+                <button class="btn-success" onclick="añadirAgencia()" style="margin-top:15px;">
+                    <i class="fas fa-plus"></i> Añadir Agencia
+                </button>
+            </div>
+        </div>
+    </div>
+    
+</div>
+
+<div id="noshowModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <i class="fas fa-exclamation-circle"></i> Protocolo NO-SHOW
+        </div>
+        <div class="modal-body" id="modalBody"></div>
+        <div class="modal-actions">
+            <button class="btn-modal btn-modal-cancel" onclick="closeNoshowModal()">Cancelar</button>
+            <button class="btn-modal btn-modal-confirm" onclick="confirmNoShow()">Confirmar NO-SHOW</button>
+        </div>
+    </div>
+</div>
+
+<script>
+let db = JSON.parse(localStorage.getItem('shuttle_master_pro')) || [];
+let noshows = JSON.parse(localStorage.getItem('shuttle_noshows_pro')) || [];
+let conductores = JSON.parse(localStorage.getItem('shuttle_conductores')) || [];
+let currentView = 'dashboard';
+let timerIntervals = {};
+let currentNoshowId = null;
+let currentDate = new Date().toISOString().split('T')[0];
+let landedFlights = new Set();
+let airportFilter = 'ALL'; // ALL, BCN, SVQ
+let notifiedFlights = new Set(); // Para no notificar múltiples veces
+let notifiedTimers = {}; // { serviceId: { '15min': true, '5min': true, '0min': true } }
+
+// ========== CONFIGURACIÓN FIREBASE ==========
+const firebaseConfig = {
+  apiKey: "AIzaSyAT_fF2CrGwNAzgbYZPiSpHOe9IZu7lMBs",
+  authDomain: "shuttle-master-560a4.firebaseapp.com",
+  databaseURL: "https://shuttle-master-560a4-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "shuttle-master-560a4",
+  storageBucket: "shuttle-master-560a4.firebasestorage.app",
+  messagingSenderId: "1029301149591",
+  appId: "1:1029301149591:web:41d64fa6b7087b7a012ed2"
+};
+
+let firebaseInitialized = false;
+let database = null;
+let cloudEnabled = true;
+
+// ========== SISTEMA DE NOTIFICACIONES ==========
+let notificationsEnabled = false;
+
+// ========== FIREBASE REALTIME SYNC ==========
+function initializeFirebase() {
+    try {
+        firebase.initializeApp(firebaseConfig);
+        database = firebase.database();
+        firebaseInitialized = true;
+        console.log('🔥 Firebase inicializado correctamente');
+        
+        // Escuchar cambios en tiempo real
+        listenToFirebaseChanges();
+        
+        return true;
+    } catch (error) {
+        console.error('❌ Error inicializando Firebase:', error);
+        return false;
+    }
+}
+
+function listenToFirebaseChanges() {
+    if (!database) return;
+    
+    // Escuchar cambios en servicios
+    database.ref('servicios').on('value', (snapshot) => {
+        const cloudData = snapshot.val();
+        if (cloudData) {
+            console.log('☁️ Datos recibidos de Firebase');
+            mergeFirebaseData(cloudData, 'servicios');
+            renderAll();
+        }
+    });
+    
+    // Escuchar cambios en noshows
+    database.ref('noshows').on('value', (snapshot) => {
+        const cloudData = snapshot.val();
+        if (cloudData) {
+            mergeFirebaseData(cloudData, 'noshows');
+            renderAll();
+        }
+    });
+    
+    // Escuchar cambios en conductores
+    database.ref('conductores').on('value', (snapshot) => {
+        const cloudData = snapshot.val();
+        if (cloudData) {
+            console.log('☁️ Conductores recibidos de Firebase');
+            mergeFirebaseData(cloudData, 'conductores');
+            if (currentView === 'conductores') {
+                renderConductores();
+            }
+        }
+    });
+    
+    // Escuchar cambios en turnos semanales
+    database.ref('turnos_semanales').on('value', (snapshot) => {
+        const cloudData = snapshot.val();
+        if (cloudData) {
+            console.log('☁️ Turnos semanales recibidos de Firebase');
+            turnosSemanales = cloudData;
+            localStorage.setItem('turnos_semanales', JSON.stringify(turnosSemanales));
+        }
+    });
+}
+
+function mergeFirebaseData(cloudData, type) {
+    if (type === 'servicios') {
+        const cloudArray = Object.values(cloudData);
+        cloudArray.forEach(cloudService => {
+            const localIndex = db.findIndex(s => s.id === cloudService.id);
+            if (localIndex === -1) {
+                db.push(cloudService);
+            } else {
+                const cloudTime = cloudService.timestamp || 0;
+                const localTime = db[localIndex].timestamp || 0;
+                if (cloudTime > localTime) {
+                    db[localIndex] = cloudService;
+                }
+            }
+        });
+        localStorage.setItem('shuttle_master_pro', JSON.stringify(db));
+    } else if (type === 'noshows') {
+        const cloudArray = Object.values(cloudData);
+        cloudArray.forEach(cloudNoshow => {
+            const exists = noshows.find(n => n.id === cloudNoshow.id);
+            if (!exists) {
+                noshows.push(cloudNoshow);
+            }
+        });
+        localStorage.setItem('shuttle_noshows_pro', JSON.stringify(noshows));
+    } else if (type === 'conductores') {
+        const cloudArray = Object.values(cloudData);
+        cloudArray.forEach(cloudConductor => {
+            const localIndex = conductores.findIndex(c => c.id === cloudConductor.id);
+            if (localIndex === -1) {
+                conductores.push(cloudConductor);
+            } else {
+                const cloudTime = cloudConductor.timestamp || 0;
+                const localTime = conductores[localIndex].timestamp || 0;
+                if (cloudTime > localTime) {
+                    conductores[localIndex] = cloudConductor;
+                }
+            }
+        });
+        localStorage.setItem('shuttle_conductores', JSON.stringify(conductores));
+    }
+}
+
+async function saveToFirebase() {
+    if (!database || !cloudEnabled) return;
+    
+    try {
+        console.log('☁️ Guardando en Firebase...');
+        
+        // Convertir array a objeto con IDs como keys
+        const serviciosObj = {};
+        db.forEach(s => {
+            serviciosObj[s.id] = { ...s, timestamp: Date.now() };
+        });
+        
+        const noshowsObj = {};
+        noshows.forEach(n => {
+            noshowsObj[n.id] = { ...n, timestamp: n.timestamp || Date.now() };
+        });
+        
+        const conductoresObj = {};
+        conductores.forEach(c => {
+            conductoresObj[c.id] = { ...c, timestamp: Date.now() };
+        });
+        
+        // Guardar en Firebase
+        await database.ref('servicios').set(serviciosObj);
+        await database.ref('noshows').set(noshowsObj);
+        await database.ref('conductores').set(conductoresObj);
+        
+        console.log('✅ Guardado en Firebase');
+        updateSyncIndicator(true);
+    } catch (error) {
+        console.error('❌ Error guardando en Firebase:', error);
+        updateSyncIndicator(false);
+    }
+}
+
+function updateSyncIndicator(success) {
+    const indicator = document.getElementById('syncIndicator');
+    if (indicator) {
+        if (success) {
+            indicator.textContent = '☁️';
+            indicator.style.color = '#10b981';
+            indicator.title = 'Sincronizado con Firebase';
+        } else {
+            indicator.textContent = '⚠️';
+            indicator.style.color = '#ef4444';
+            indicator.title = 'Error de sincronización';
+        }
+    }
+}
+
+async function solicitarPermisoNotificaciones() {
+    console.log('🔔 Solicitando permisos de notificación...');
+    
+    if (!("Notification" in window)) {
+        console.error("❌ Este navegador no soporta notificaciones");
+        alert("❌ Tu navegador no soporta notificaciones");
+        return false;
+    }
+    
+    console.log('📊 Estado actual:', Notification.permission);
+    
+    if (Notification.permission === "granted") {
+        console.log('✅ Permisos ya concedidos');
+        notificationsEnabled = true;
+        
+        // NOTIFICACIÓN DE PRUEBA INMEDIATA
+        try {
+            const testNotif = new Notification("✅ Notificaciones activadas", {
+                body: "Recibirás alertas de vuelos y timers",
+                icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y="0.9em" font-size="90">✈️</text></svg>',
+                vibrate: [200, 100, 200]
+            });
+            console.log('✅ Notificación de prueba enviada');
+            
+            setTimeout(() => testNotif.close(), 5000);
+        } catch (error) {
+            console.error('❌ Error al crear notificación:', error);
+        }
+        
+        return true;
+    }
+    
+    if (Notification.permission !== "denied") {
+        console.log('⏳ Solicitando permisos...');
+        const permission = await Notification.requestPermission();
+        console.log('📊 Resultado:', permission);
+        
+        if (permission === "granted") {
+            notificationsEnabled = true;
+            
+            // NOTIFICACIÓN DE PRUEBA INMEDIATA
+            try {
+                const testNotif = new Notification("✅ Notificaciones activadas", {
+                    body: "Sistema listo para alertas",
+                    icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y="0.9em" font-size="90">✈️</text></svg>',
+                    vibrate: [200, 100, 200]
+                });
+                console.log('✅ Notificación de prueba enviada');
+                
+                setTimeout(() => testNotif.close(), 5000);
+            } catch (error) {
+                console.error('❌ Error al crear notificación:', error);
+            }
+            
+            return true;
+        } else {
+            console.log('❌ Permisos denegados');
+        }
+    } else {
+        console.log('❌ Permisos previamente denegados');
+        alert('❌ Notificaciones bloqueadas\n\nPara activarlas:\n1. Click en el candado 🔒 en la barra de dirección\n2. Permitir notificaciones\n3. Recargar la página');
+    }
+    
+    return false;
+}
+
+function mostrarNotificacion(titulo, mensaje, tipo = 'info') {
+    console.log('🔔 Intentando mostrar notificación:', titulo, mensaje, tipo);
+    console.log('📊 notificationsEnabled:', notificationsEnabled);
+    console.log('📊 Notification.permission:', Notification.permission);
+    
+    if (!notificationsEnabled || Notification.permission !== "granted") {
+        console.warn('⚠️ Notificaciones no habilitadas o permisos no concedidos');
+        return;
+    }
+    
+    // Icono según tipo
+    let icon = '✈️';
+    if (tipo === 'landing') icon = '🛬';
+    if (tipo === 'warning') icon = '⚠️';
+    if (tipo === 'critical') icon = '🚨';
+    if (tipo === 'success') icon = '✅';
+    if (tipo === 'noshow') icon = '❌';
+    
+    try {
+        const notification = new Notification(titulo, {
+            body: mensaje,
+            icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y="0.9em" font-size="90">' + icon + '</text></svg>',
+            badge: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y="0.9em" font-size="90">✈️</text></svg>',
+            tag: tipo + '-' + Date.now(),
+            requireInteraction: tipo === 'critical',
+            vibrate: tipo === 'critical' ? [200, 100, 200, 100, 200] : [200, 100, 200],
+            silent: false
+        });
+        
+        console.log('✅ Notificación creada exitosamente');
+        
+        // Click en notificación → enfocar ventana
+        notification.onclick = function() {
+            console.log('👆 Click en notificación');
+            window.focus();
+            notification.close();
+        };
+        
+        notification.onerror = function(error) {
+            console.error('❌ Error en notificación:', error);
+        };
+        
+        notification.onshow = function() {
+            console.log('👁️ Notificación mostrada');
+        };
+        
+        notification.onclose = function() {
+            console.log('🚫 Notificación cerrada');
+        };
+        
+        // Auto-cerrar después de 10 segundos (excepto críticas)
+        if (tipo !== 'critical') {
+            setTimeout(() => {
+                console.log('⏰ Auto-cerrando notificación');
+                notification.close();
+            }, 10000);
+        }
+    } catch (error) {
+        console.error('❌ Error al crear notificación:', error);
+    }
+}
+
+// ========== VALIDAR Y LIMPIAR DATOS AL CARGAR ==========
+const dbOriginalLength = db.length;
+db = db.filter(s => {
+    // Validar que tenga campos mínimos
+    if (!s.id || !s.cliente || !s.estado) {
+        console.warn('⚠️ Servicio corrupto eliminado:', s);
+        return false;
+    }
+    // Asegurar que tenga fecha
+    if (!s.fecha) {
+        s.fecha = currentDate;
+    }
+    // Asegurar que tenga terminal
+    if (!s.terminal) {
+        s.terminal = 'T1';
+    }
+    return true;
+});
+
+if (db.length < dbOriginalLength) {
+    console.log(`🧹 ${dbOriginalLength - db.length} servicios corruptos eliminados`);
+    localStorage.setItem('shuttle_master_pro', JSON.stringify(db));
+}
+
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+const numerosAgencias = {
+    'UNICTRANSFERS': '34600000001',
+    'FROM2': '34667177209',
+    'SUNTRANSFERS': '34931816896',
+    'MISTER TRANSFERS': '',
+    'ONWAY': '34871153847',
+    'AIRPORTSHUTTLE': ''
+};
+
+// ========== DETECCIÓN DE TERMINALES ==========
+function detectarTerminal(vuelo) {
+    const v = vuelo.toUpperCase();
+    if (v.includes('SVQ') || v.includes('SEVILLA')) return 'SVQ';
+    if (v.startsWith('U2') || v.startsWith('EZ') || v.startsWith('EZY')) return 'T2C';
+    if (v.startsWith('VY') || v.startsWith('IB') || v.startsWith('BA') || v.startsWith('AF') || 
+        v.startsWith('KL') || v.startsWith('LH') || v.startsWith('LX') || v.startsWith('TK') || 
+        v.startsWith('EK') || v.startsWith('QR')) return 'T1';
+    if (v.startsWith('AC') || v.startsWith('UX') || v.startsWith('TP') || v.startsWith('LA') || 
+        v.startsWith('AA') || v.startsWith('UA') || v.startsWith('DL')) return 'T2A';
+    if (v.startsWith('FR') || v.startsWith('RK') || v.startsWith('V7') || v.startsWith('W6') || 
+        v.startsWith('HV') || v.startsWith('DY')) return 'T2B';
+    return 'T2B';
+}
+
+// ========== DETECCIÓN DE SEVILLA ==========
+function detectarSevilla(servicio) {
+    // Verificar terminal primero
+    if (servicio.terminal && servicio.terminal.toUpperCase() === 'SVQ') {
+        console.log('🌸 SEVILLA detectado por TERMINAL:', servicio.codigo, servicio.terminal);
+        return true;
+    }
+    
+    // Verificar aeropuerto
+    if (servicio.aeropuerto && (
+        servicio.aeropuerto.toUpperCase().includes('SEVILLA') || 
+        servicio.aeropuerto.toUpperCase().includes('SVQ')
+    )) {
+        console.log('🌸 SEVILLA detectado por AEROPUERTO:', servicio.codigo, servicio.aeropuerto);
+        return true;
+    }
+    
+    // Verificar vuelo
+    if (servicio.vuelo && (
+        servicio.vuelo.toUpperCase().includes('SEVILLA') || 
+        servicio.vuelo.toUpperCase().includes('SVQ')
+    )) {
+        console.log('🌸 SEVILLA detectado por VUELO:', servicio.codigo, servicio.vuelo);
+        return true;
+    }
+    
+    return false;
+}
+
+function formatExcelTime(val) {
+    if (val === undefined || val === null || val === "") return "";
+    if (typeof val === 'string') {
+        let clean = val.trim().replace(/"/g, '');
+        if (/^\d{1,2}:\d{2}$/.test(clean)) return clean;
+        return "";
+    }
+    if (typeof val === 'number') {
+        let totalSeconds = Math.round(val * 86400);
+        let hours = Math.floor(totalSeconds / 3600) % 24;
+        let minutes = Math.floor((totalSeconds % 3600) / 60);
+        return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+    }
+    return "";
+}
+
+function playAlert() {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+    gain.gain.setValueAtTime(0, audioCtx.currentTime);
+    gain.gain.linearRampToValueAtTime(0.3, audioCtx.currentTime + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.5);
+}
+
+function playNoshowAlert() {
+    for(let i = 0; i < 3; i++) {
+        setTimeout(() => playAlert(), i * 300);
+    }
+}
+
+function playLandingAlert() {
+    for(let i = 0; i < 2; i++) {
+        setTimeout(() => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(660, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0, audioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(0.2, audioCtx.currentTime + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.3);
+        }, i * 400);
+    }
+}
+
+function save() {
+    localStorage.setItem('shuttle_master_pro', JSON.stringify(db));
+    localStorage.setItem('shuttle_noshows_pro', JSON.stringify(noshows));
+    
+    // Sincronizar a Firebase
+    if (cloudEnabled && firebaseInitialized) {
+        saveToFirebase();
+    }
+    
+    renderAll();
+}
+
+// ========== INICIALIZAR TIMERS AL CARGAR ==========
+function inicializarTimers() {
+    // Limpiar todos los intervalos existentes
+    Object.keys(timerIntervals).forEach(id => {
+        clearInterval(timerIntervals[id]);
+        delete timerIntervals[id];
+    });
+    
+    // Reiniciar solo los servicios en PISTA
+    db.filter(s => s.estado === 'PISTA' && s.tiempoEspera !== undefined).forEach(s => {
+        console.log(`⏱️ Reiniciando timer para servicio ${s.id}:`, s.codigo, s.cliente);
+        
+        timerIntervals[s.id] = setInterval(() => {
+            const servicio = db.find(serv => serv.id === s.id);
+            if (!servicio || servicio.estado !== 'PISTA') {
+                clearInterval(timerIntervals[s.id]);
+                delete timerIntervals[s.id];
+                return;
+            }
+            
+            servicio.tiempoEspera--;
+            
+            if (servicio.tiempoEspera <= 0) {
+                clearInterval(timerIntervals[s.id]);
+                delete timerIntervals[s.id];
+                playNoshowAlert();
+            }
+            
+            localStorage.setItem('shuttle_master_pro', JSON.stringify(db));
+        }, 1000);
+    });
+    
+    console.log(`✅ ${Object.keys(timerIntervals).length} timers activos`);
+}
+
+function actualizarReloj() {
+    const ahora = new Date();
+    const hora = ahora.getHours().toString().padStart(2, '0');
+    const minutos = ahora.getMinutes().toString().padStart(2, '0');
+    const segundos = ahora.getSeconds().toString().padStart(2, '0');
+    
+    document.getElementById('dashClock').textContent = `${hora}:${minutos}:${segundos}`;
+    
+    if (currentView === 'dashboard') {
+        actualizarDashboard();
+    }
+    
+    // Auto-refresh Gestión cada 10 segundos para actualizar estado "ATERRIZÓ"
+    if (currentView === 'gestion' && segundos === '00') {
+        renderGestion();
+    }
+}
+
+setInterval(actualizarReloj, 1000);
+actualizarReloj();
+
+function cambiarDia() {
+    currentDate = document.getElementById('workDate').value;
+    renderAll();
+}
+
+document.getElementById('workDate').value = currentDate;
+
+function switchView(view) {
+    currentView = view;
+    document.querySelectorAll('.nav-tab').forEach(tab => tab.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    
+    if (view === 'dashboard') {
+        document.querySelectorAll('.nav-tab')[0].classList.add('active');
+        document.getElementById('dashboardView').classList.add('active');
+        renderDashboard();
+    } else if (view === 'gestion') {
+        document.querySelectorAll('.nav-tab')[1].classList.add('active');
+        document.getElementById('gestionView').classList.add('active');
+        renderGestion();
+    } else if (view === 'completados') {
+        document.querySelectorAll('.nav-tab')[2].classList.add('active');
+        document.getElementById('completadosView').classList.add('active');
+        renderCompletados();
+    } else if (view === 'archivo') {
+        document.querySelectorAll('.nav-tab')[3].classList.add('active');
+        document.getElementById('archivoView').classList.add('active');
+        renderArchivo();
+    } else if (view === 'conductores') {
+        document.querySelectorAll('.nav-tab')[4].classList.add('active');
+        document.getElementById('conductoresView').classList.add('active');
+        renderConductores();
+    } else if (view === 'ajustes') {
+        document.querySelectorAll('.nav-tab')[5].classList.add('active');
+        document.getElementById('ajustesView').classList.add('active');
+        renderAjustes();
+    }
+}
+
+function renderDashboard() {
+    const serviciosHoy = db.filter(s => s.fecha === currentDate);
+    const total = serviciosHoy.filter(s => s.estado === 'PROG' || s.estado === 'PISTA').length;
+    const completed = serviciosHoy.filter(s => s.estado === 'HIST' && !s.noshow).length;
+    const noshowCount = noshows.filter(n => n.fecha === currentDate).length;
+    
+    // Contar BCN y SEVILLA
+    const bcnCount = serviciosHoy.filter(s => (s.estado === 'PROG' || s.estado === 'PISTA') && s.terminal !== 'SVQ').length;
+    const svqCount = serviciosHoy.filter(s => (s.estado === 'PROG' || s.estado === 'PISTA') && s.terminal === 'SVQ').length;
+    
+    document.getElementById('statTotal').textContent = total;
+    document.getElementById('statCompleted').textContent = completed;
+    document.getElementById('statPending').textContent = total;
+    document.getElementById('statNoShows').textContent = noshowCount;
+    document.getElementById('statBCN').textContent = bcnCount;
+    document.getElementById('statSVQ').textContent = svqCount;
+    
+    renderVerificaciones();
+    renderProximosAterrizajes();
+    renderEnPista();
+}
+
+function actualizarDashboard() {
+    if (currentView !== 'dashboard') return;
+    
+    const ahora = new Date();
+    
+    db.filter(s => s.estado === 'PROG' && s.fecha === currentDate).forEach(s => {
+        const elem = document.querySelector(`[data-countdown-id="${s.id}"]`);
+        if (!elem) return;
+        
+        const destino = new Date(s.fecha + 'T' + (s.hAterrizaje || s.hProg) + ':00');
+        const diffMin = Math.floor((destino - ahora) / 60000);
+        
+        if (diffMin < 0 && diffMin > -5 && !landedFlights.has(s.id)) {
+            landedFlights.add(s.id);
+            notifiedFlights.add(s.id);
+            playLandingAlert();
+            
+            // NOTIFICACIÓN: Vuelo aterrizó
+            mostrarNotificacion(
+                `🛬 Vuelo ${s.vuelo} aterrizó`,
+                `${s.cliente} • ${s.terminal} • ${s.agencia}`,
+                'landing'
+            );
+            
+            const itemElem = elem.closest('.landing-item');
+            if (itemElem) {
+                itemElem.classList.add('landed');
+                const timeElem = itemElem.querySelector('.landing-time');
+                if (timeElem) timeElem.classList.add('landed-time');
+            }
+        }
+        
+        if (diffMin < 0) {
+            elem.textContent = 'ATERRIZÓ';
+            elem.className = 'landing-countdown countdown-urgent';
+        } else if (diffMin < 30) {
+            elem.textContent = `${diffMin} min`;
+            elem.className = 'landing-countdown countdown-urgent';
+        } else if (diffMin < 60) {
+            elem.textContent = `${diffMin} min`;
+            elem.className = 'landing-countdown';
+        } else {
+            const horas = Math.floor(diffMin / 60);
+            const mins = diffMin % 60;
+            elem.textContent = `${horas}h ${mins}min`;
+            elem.className = 'landing-countdown';
+        }
+    });
+    
+    db.filter(s => s.estado === 'PISTA' && s.fecha === currentDate).forEach(s => {
+        const timerElem = document.querySelector(`[data-waiting-timer="${s.id}"]`);
+        if (!timerElem || s.tiempoEspera === undefined) return;
+        
+        const minutos = Math.floor(s.tiempoEspera / 60);
+        const segundos = s.tiempoEspera % 60;
+        timerElem.textContent = `${minutos.toString().padStart(2, '0')}:${segundos.toString().padStart(2, '0')}`;
+        
+        // Inicializar notifiedTimers si no existe
+        if (!notifiedTimers[s.id]) {
+            notifiedTimers[s.id] = {};
+        }
+        
+        // NOTIFICACIÓN: 15 minutos
+        if (s.tiempoEspera <= 900 && s.tiempoEspera > 895 && !notifiedTimers[s.id]['15min']) {
+            notifiedTimers[s.id]['15min'] = true;
+            mostrarNotificacion(
+                `⚠️ Quedan 15 minutos`,
+                `${s.cliente} • ${s.vuelo} • ${s.terminal}`,
+                'warning'
+            );
+        }
+        
+        // NOTIFICACIÓN: 5 minutos
+        if (s.tiempoEspera <= 300 && s.tiempoEspera > 295 && !notifiedTimers[s.id]['5min']) {
+            notifiedTimers[s.id]['5min'] = true;
+            mostrarNotificacion(
+                `🚨 Quedan 5 minutos`,
+                `${s.cliente} • ${s.vuelo} • ${s.terminal}`,
+                'critical'
+            );
+        }
+        
+        // NOTIFICACIÓN: 00:00
+        if (s.tiempoEspera <= 0 && !notifiedTimers[s.id]['0min']) {
+            notifiedTimers[s.id]['0min'] = true;
+            mostrarNotificacion(
+                `⚠️ TIEMPO AGOTADO`,
+                `Cliente ${s.cliente} sin recoger - ${s.vuelo}`,
+                'critical'
+            );
+        }
+        
+        timerElem.className = 'waiting-timer';
+        if (s.tiempoEspera <= 0 || s.tiempoEspera <= 900) {
+            timerElem.classList.add('timer-critical');
+        } else if (s.tiempoEspera <= 2700) {
+            timerElem.classList.add('timer-warning');
+        } else {
+            timerElem.classList.add('timer-ok');
+        }
+    });
+}
+
+function renderProximosAterrizajes() {
+    const lista = document.getElementById('landingsList');
+    const ahora = new Date();
+    
+    const proximosVuelos = db.filter(s => {
+        if (s.estado !== 'PROG' || s.fecha !== currentDate) return false;
+        
+        const destino = new Date(s.fecha + 'T' + (s.hAterrizaje || s.hProg) + ':00');
+        const diffMin = Math.floor((destino - ahora) / 60000);
+        
+        return diffMin > -60 && diffMin <= 120;
+    }).sort((a, b) => {
+        const [h1, m1] = (a.hAterrizaje || a.hProg).split(':').map(Number);
+        const [h2, m2] = (b.hAterrizaje || b.hProg).split(':').map(Number);
+        return (h1 * 60 + m1) - (h2 * 60 + m2);
+    }).slice(0, 8);
+    
+    if (proximosVuelos.length === 0) {
+        lista.innerHTML = '<div style="text-align:center; color:#64748b; padding:15px">No hay vuelos próximos</div>';
+        return;
+    }
+    
+    lista.innerHTML = proximosVuelos.map(s => {
+        const destino = new Date(s.fecha + 'T' + (s.hAterrizaje || s.hProg) + ':00');
+        const diffMin = Math.floor((destino - ahora) / 60000);
+        
+        let countdownText = '';
+        let countdownClass = 'landing-countdown';
+        let itemClass = '';
+        let timeClass = '';
+        
+        const isSevilla = detectarSevilla(s);
+        if (isSevilla) {
+            itemClass += ' sevilla';
+        }
+        
+        if (diffMin < 0) {
+            countdownText = 'ATERRIZÓ';
+            countdownClass = 'landing-countdown countdown-urgent';
+            itemClass += ' landed';
+            timeClass = 'landed-time';
+        } else if (diffMin < 30) {
+            countdownText = `${diffMin} min`;
+            countdownClass = 'landing-countdown countdown-urgent';
+        } else if (diffMin < 60) {
+            countdownText = `${diffMin} min`;
+        } else {
+            const horas = Math.floor(diffMin / 60);
+            const mins = diffMin % 60;
+            countdownText = `${horas}h ${mins}min`;
+        }
+        
+        return `
+            <div class="landing-item ${itemClass}">
+                <div style="display:flex; align-items:center; gap:8px; min-width:140px;">
+                    <div class="landing-time ${timeClass}" style="font-size:1.2rem; font-weight:900;">${s.hAterrizaje || s.hProg}</div>
+                    <div class="${countdownClass}" data-countdown-id="${s.id}" style="font-size:0.7rem; white-space:nowrap;">${countdownText}</div>
+                </div>
+                <div onclick="window.open('https://www.google.com/search?q=vuelo+${s.vuelo}','_blank')" style="cursor:pointer; display:flex; align-items:center; gap:6px; min-width:120px;">
+                    <span style="font-weight:700; color:#3b82f6;">✈️ ${s.vuelo}</span>
+                    <span style="background:#${s.terminal==='T1'?'2563eb':s.terminal==='T2A'?'f97316':s.terminal==='T2B'?'10b981':s.terminal==='T2C'?'ef4444':'e879f9'}; padding:2px 7px; border-radius:4px; font-size:0.7rem; font-weight:700; color:white;">${s.terminal}</span>
+                </div>
+                <div style="display:flex; align-items:center; gap:12px; flex:1; min-width:400px;">
+                    <span style="font-weight:700; color:var(--text);">${s.cliente}</span>
+                    <span style="color:#94a3b8; font-size:0.75rem; white-space:nowrap;">${s.pax}PAX • ${s.agencia}</span>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px; margin-left:auto;">
+                    <input type="text" class="inp-mini" placeholder="Conductor" value="${s.conductor||''}" onblur="upd(${s.id},'conductor',this.value)" style="padding:4px 8px; font-size:0.75rem; width:100px;">
+                    ${diffMin < 0 && diffMin > -30 ? `
+                        <button onclick="enviarWA(${s.id})" style="padding:5px 14px; background:#25D366; color:white; border:none; border-radius:4px; cursor:pointer; font-weight:700; font-size:0.75rem; animation:pulse-green 1.5s infinite; white-space:nowrap;">
+                            <i class="fab fa-whatsapp"></i> Enviar
+                        </button>
+                    ` : ''}
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function renderEnPista() {
+    const lista = document.getElementById('waitingList');
+    
+    const enPista = db.filter(s => s.estado === 'PISTA' && s.tiempoEspera !== undefined && s.fecha === currentDate)
+        .sort((a, b) => a.tiempoEspera - b.tiempoEspera);
+    
+    if (enPista.length === 0) {
+        lista.innerHTML = '<div style="text-align:center; color:#64748b; padding:15px">No hay clientes esperando</div>';
+        return;
+    }
+    
+    lista.innerHTML = enPista.map(s => {
+        const minutos = Math.floor(s.tiempoEspera / 60);
+        const segundos = s.tiempoEspera % 60;
+        const tiempoStr = `${minutos.toString().padStart(2, '0')}:${segundos.toString().padStart(2, '0')}`;
+        
+        let timerClass = 'timer-ok';
+        let statusText = 'OK';
+        let itemClass = '';
+        
+        if (s.tiempoEspera <= 0 || s.tiempoEspera <= 900) {
+            timerClass = 'timer-critical';
+            statusText = '🚨 CRÍTICO';
+            itemClass = 'critical';
+        } else if (s.tiempoEspera <= 2700) {
+            timerClass = 'timer-warning';
+            statusText = '⚠️ URGENTE';
+        }
+        
+        return `
+            <div class="waiting-item ${itemClass}">
+                <div style="display:flex; align-items:center; gap:8px; min-width:120px;">
+                    <div class="waiting-timer ${timerClass}" data-waiting-timer="${s.id}" style="font-size:1.4rem; font-weight:900;">${tiempoStr}</div>
+                    <div style="font-size:0.65rem; color:#64748b; white-space:nowrap;">${statusText}</div>
+                </div>
+                <span style="font-weight:700; font-size:0.85rem; min-width:150px;">${s.cliente}</span>
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <span style="color:#3b82f6; font-weight:700;">✈️ ${s.vuelo}</span>
+                    <span style="background:#${s.terminal==='T1'?'2563eb':s.terminal==='T2A'?'f97316':s.terminal==='T2B'?'10b981':s.terminal==='T2C'?'ef4444':'e879f9'}; padding:2px 7px; border-radius:4px; font-size:0.7rem; font-weight:700; color:white;">${s.terminal}</span>
+                </div>
+                <span style="color:#94a3b8; font-size:0.75rem; flex:1;">${s.agencia}</span>
+                <input type="text" class="inp-mini" placeholder="Conductor" value="${s.conductor||''}" onblur="upd(${s.id},'conductor',this.value)" style="width:100px; padding:4px 6px; font-size:0.7rem;">
+                <div style="display:flex; gap:5px; margin-left:auto;">
+                    <button class="btn-action btn-contacted" onclick="clienteContactado(${s.id})" title="Añadir 15 minutos" style="padding:6px 10px; font-size:0.75rem;">+15</button>
+                    <button class="btn-action" style="background:#10b981; color:white; padding:6px 10px; font-size:0.75rem;" onclick="completarServicio(${s.id})" title="Servicio completado">✓</button>
+                    <button class="btn-action btn-noshow" onclick="iniciarNoShow(${s.id})" title="NO-SHOW" style="padding:6px 10px; font-size:0.75rem;">✗</button>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function setAirportFilter(filter) {
+    airportFilter = filter;
+    
+    // Actualizar botones
+    document.getElementById('filterAll').style.background = filter === 'ALL' ? '#3b82f6' : '#64748b';
+    document.getElementById('filterBCN').style.background = filter === 'BCN' ? '#3b82f6' : '#64748b';
+    document.getElementById('filterSVQ').style.background = filter === 'SVQ' ? '#3b82f6' : '#64748b';
+    
+    renderGestion();
+}
+
+// ========== VERIFICACIÓN DE ESTADO DE VUELO ==========
+function verificarVuelo(vuelo, id) {
+    // Abrir Google Flights en nueva pestaña
+    window.open(`https://www.google.com/search?q=vuelo+${vuelo}`, '_blank');
+    
+    // Mostrar modal para que usuario ingrese el estado
+    setTimeout(() => {
+        const opciones = `
+            <div style="margin:20px 0">
+                <div style="margin-bottom:15px; font-size:0.9rem; color:#94a3b8;">
+                    ¿Cuál es el estado del vuelo <strong style="color:#3b82f6">${vuelo}</strong>?
+                </div>
+                <div style="display:flex; flex-direction:column; gap:10px;">
+                    <button onclick="actualizarEstadoVuelo(${id}, 'ON_TIME')" style="padding:12px; background:#10b981; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:700;">
+                        ✓ EN HORA
+                    </button>
+                    <button onclick="actualizarEstadoVuelo(${id}, 'DELAYED')" style="padding:12px; background:#f59e0b; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:700;">
+                        ⏱ RETRASADO
+                    </button>
+                    <button onclick="actualizarEstadoVuelo(${id}, 'CANCELLED')" style="padding:12px; background:#ef4444; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:700;">
+                        ✗ CANCELADO
+                    </button>
+                    <button onclick="closeFlightStatusModal()" style="padding:12px; background:#64748b; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:700;">
+                        Cancelar
+                    </button>
+                </div>
+            </div>
+        `;
+        
+        document.getElementById('modalBody').innerHTML = opciones;
+        document.getElementById('noshowModal').querySelector('.modal-header').innerHTML = '<i class="fas fa-plane"></i> Estado del Vuelo';
+        document.getElementById('noshowModal').querySelector('.modal-actions').style.display = 'none';
+        document.getElementById('noshowModal').classList.add('active');
+    }, 500);
+}
+
+function actualizarEstadoVuelo(id, status) {
+    const s = db.find(x => x.id === id);
+    if (s) {
+        s.flightStatus = status;
+        localStorage.setItem('shuttle_master_pro', JSON.stringify(db));
+        
+        // Si está cancelado, marcar servicio
+        if (status === 'CANCELLED') {
+            if (confirm('⚠️ Vuelo CANCELADO\n\n¿Eliminar este servicio?')) {
+                eliminarServicio(id);
+            }
+        }
+        
+        renderGestion();
+    }
+    closeFlightStatusModal();
+}
+
+function closeFlightStatusModal() {
+    document.getElementById('noshowModal').classList.remove('active');
+    document.getElementById('noshowModal').querySelector('.modal-actions').style.display = 'flex';
+}
+
+function renderGestion() {
+    const tbody = document.getElementById('gestionTableBody');
+    const q = document.getElementById('searchInput').value.toLowerCase();
+    
+    let servicios = db.filter(s => {
+        if (s.fecha !== currentDate) return false;
+        if (s.estado !== 'PROG') return false; // SOLO servicios programados (no PISTA ni HIST)
+        
+        // Filtro por aeropuerto
+        if (airportFilter === 'BCN' && s.terminal === 'SVQ') return false;
+        if (airportFilter === 'SVQ' && s.terminal !== 'SVQ') return false;
+        
+        // Búsqueda
+        return s.cliente.toLowerCase().includes(q) || 
+               s.vuelo.toLowerCase().includes(q) || 
+               s.codigo.toLowerCase().includes(q) || 
+               s.agencia.toLowerCase().includes(q) ||
+               s.loc.toLowerCase().includes(q);
+    });
+    
+    servicios.sort((a, b) => {
+        const [h1, m1] = (a.hAterrizaje || a.hProg || "00:00").split(':').map(Number);
+        const [h2, m2] = (b.hAterrizaje || b.hProg || "00:00").split(':').map(Number);
+        return (h1 * 60 + m1) - (h2 * 60 + m2);
+    });
+    
+    tbody.innerHTML = servicios.map(s => {
+        const claseVehiculo = s.vehiculo.toUpperCase().includes('MV') || s.vehiculo.toUpperCase().includes('MB') ? 'mv' : 
+                             s.vehiculo.toUpperCase().includes('SHUTTLE') ? 'shuttle' : 'tx';
+        const isSevilla = detectarSevilla(s);
+        
+        // Verificar si el vuelo ha aterrizado
+        const ahora = new Date();
+        const destino = new Date(s.fecha + 'T' + (s.hAterrizaje || s.hProg) + ':00');
+        const diffMin = Math.floor((destino - ahora) / 60000);
+        const hasLanded = diffMin < 0 && diffMin > -30; // Aterrizó hace menos de 30 min
+        
+        // Clase para fila si aterrizó
+        const rowClass = hasLanded ? 'is-svq landed-row' : (isSevilla ? 'is-svq' : '');
+        
+        return `
+            <tr ${rowClass ? `class="${rowClass}"` : ''}>
+                <td>
+                    <input type="checkbox" class="select-checkbox service-checkbox" data-id="${s.id}">
+                    <input type="text" class="inp" style="color:#3b82f6; font-weight:700; width:50px" value="${s.codigo}" onblur="upd(${s.id},'codigo',this.value)">
+                </td>
+                <td><input type="text" class="inp" style="color:#94a3b8" value="${s.hProg}" readonly></td>
+                <td>
+                    <div style="display:flex; align-items:center; gap:4px;">
+                        <span style="cursor:pointer; font-size:1rem; color:#3b82f6;" onclick="verificarVuelo('${s.vuelo}', ${s.id})" title="Verificar estado del vuelo">
+                            ✈️
+                        </span>
+                        <input type="text" class="inp" style="color:#3b82f6; font-weight:700; width:60px" value="${s.vuelo}" onblur="upd(${s.id},'vuelo',this.value.toUpperCase())">
+                        <span id="status-${s.id}" style="font-size:0.7rem; font-weight:700; padding:2px 4px; border-radius:3px; ${
+                            s.flightStatus === 'ON_TIME' ? 'background:#10b981; color:white;' :
+                            s.flightStatus === 'DELAYED' ? 'background:#f59e0b; color:white;' :
+                            s.flightStatus === 'CANCELLED' ? 'background:#ef4444; color:white;' :
+                            'background:transparent;'
+                        }">${
+                            s.flightStatus === 'ON_TIME' ? '✓' :
+                            s.flightStatus === 'DELAYED' ? '⏱' :
+                            s.flightStatus === 'CANCELLED' ? '✗' :
+                            ''
+                        }</span>
+                    </div>
+                </td>
+                <td>
+                    <div style="display:flex; align-items:center; gap:4px;">
+                        <input type="text" class="inp" style="color:#10b981; font-weight:700" value="${s.hAterrizaje || s.hProg}" onblur="upd(${s.id},'hAterrizaje',this.value)">
+                        ${hasLanded ? '<span style="color:#ef4444; font-weight:900; font-size:0.7rem; animation:blink 1s infinite;">ATERRIZÓ</span>' : ''}
+                    </div>
+                </td>
+                <td><button class="t-badge bg-${s.terminal.toLowerCase()}" onclick="rotarTerminal(${s.id})">${s.terminal}</button></td>
+                <td><button class="veh-badge bg-${claseVehiculo}" onclick="rotarVehiculo(${s.id})">${s.vehiculo} ${s.pax}PAX</button></td>
+                <td><input type="text" class="inp" style="font-weight:700" value="${s.cliente}" onblur="upd(${s.id},'cliente',this.value)"></td>
+                <td><input type="text" class="inp" style="color:#3b82f6" value="${s.loc}" onblur="upd(${s.id},'loc',this.value)"></td>
+                <td><input type="text" class="inp" style="color:#10b981" value="${s.tel}" onblur="upd(${s.id},'tel',this.value)"></td>
+                <td><input type="text" class="inp" style="color:#3b82f6" value="${s.agencia}" onblur="upd(${s.id},'agencia',this.value)"></td>
+                <td>
+                    <div style="display:flex; gap:3px">
+                        <button class="btn-wa" onclick="enviarWA(${s.id})" ${hasLanded ? 'style="animation:pulse-green 1.5s infinite; box-shadow:0 0 15px #25D366;"' : ''}>
+                            <i class="fab fa-whatsapp"></i>
+                        </button>
+                        <button class="btn-cancel" onclick="eliminarServicio(${s.id})"><i class="fas fa-trash"></i></button>
+                    </div>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function mostrarPasteArea() {
+    const area = document.getElementById('pasteArea');
+    area.style.display = area.style.display === 'none' ? 'block' : 'none';
+    if (area.style.display === 'block') {
+        area.focus();
+    }
+}
+
+function handlePaste(event) {
+    event.preventDefault();
+    const text = (event.clipboardData || window.clipboardData).getData('text');
+    const parts = text.split(/[\t|]/);
+    
+    if (parts.length >= 6) {
+        const vuelo = String(parts[2] || "VY").toUpperCase();
+        db.push({
+            id: Date.now(),
+            fecha: currentDate,
+            codigo: String(parts[0] || "ID").trim(),
+            hProg: parts[1] || "00:00",
+            hAterrizaje: parts[3] || parts[1] || "00:00",
+            vuelo: vuelo,
+            terminal: detectarTerminal(vuelo),
+            vehiculo: String(parts[4] || "TX4"),
+            pax: String(parts[5] || "4"),
+            cliente: String(parts[6] || "CLIENTE"),
+            loc: String(parts[7] || ""),
+            tel: String(parts[8] || ""),
+            agencia: String(parts[9] || ""),
+            aeropuerto: detectarTerminal(vuelo) === 'SVQ' ? 'Aero Sevilla' : 'Aero BCN',
+            estado: 'PROG'
+        });
+        save();
+        document.getElementById('pasteArea').style.display = 'none';
+        alert('✅ Servicio añadido');
+    } else {
+        alert('❌ Formato incorrecto');
+    }
+}
+
+function renderArchivo() {
+    const lista = document.getElementById('noshowArchiveList');
+    const dateFrom = document.getElementById('filterDateFrom').value;
+    const dateTo = document.getElementById('filterDateTo').value;
+    
+    let filteredNoshows = noshows;
+    
+    if (dateFrom) {
+        const fromTime = new Date(dateFrom).getTime();
+        filteredNoshows = filteredNoshows.filter(n => n.timestamp >= fromTime);
+    }
+    
+    if (dateTo) {
+        const toTime = new Date(dateTo).getTime() + 86400000;
+        filteredNoshows = filteredNoshows.filter(n => n.timestamp < toTime);
+    }
+    
+    if (filteredNoshows.length === 0) {
+        lista.innerHTML = '<div style="text-align:center; color:#64748b; padding:30px">No hay NO-SHOWS</div>';
+        return;
+    }
+    
+    lista.innerHTML = filteredNoshows.sort((a, b) => b.timestamp - a.timestamp).map((n, idx) => `
+        <div class="noshow-item">
+            <button class="btn-delete-noshow" onclick="eliminarNoshow(${idx})">
+                <i class="fas fa-trash"></i>
+            </button>
+            <div class="noshow-header">
+                <div>
+                    <div class="noshow-client">${n.cliente}</div>
+                    <div class="noshow-date">${new Date(n.timestamp).toLocaleString('es-ES')}</div>
+                </div>
+            </div>
+            <div class="noshow-details">
+                <div><strong>Vuelo:</strong> ${n.vuelo}</div>
+                <div><strong>Terminal:</strong> ${n.terminal}</div>
+                <div><strong>H.Aterrizaje:</strong> ${n.hAterrizaje}</div>
+                <div><strong>Localizador:</strong> ${n.loc}</div>
+                <div><strong>Agencia:</strong> ${n.agencia}</div>
+                <div><strong>Conductor:</strong> ${n.conductor || 'N/A'}</div>
+            </div>
+            <div class="noshow-evidence">
+                <strong style="font-size:0.8rem">Evidencias:</strong>
+                <div class="evidence-images">
+                    ${n.fotos && n.fotos.length > 0 ? 
+                        n.fotos.map(f => `<img src="${f}" class="evidence-img" onclick="window.open('${f}','_blank')">`).join('') : ''
+                    }
+                    <label class="btn-upload-photo" for="uploadPhoto${idx}">
+                        <i class="fas fa-camera"></i><br>Subir
+                    </label>
+                    <input type="file" id="uploadPhoto${idx}" accept="image/*" style="display:none" onchange="subirFotoNoshow(${idx}, this)">
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+function renderCompletados() {
+    const lista = document.getElementById('completadosList');
+    
+    const completados = db.filter(s => s.fecha === currentDate && s.estado === 'HIST' && !s.noshow)
+        .sort((a, b) => {
+            const [h1, m1] = (a.hAterrizaje || a.hProg).split(':').map(Number);
+            const [h2, m2] = (b.hAterrizaje || b.hProg).split(':').map(Number);
+            return (h2 * 60 + m2) - (h1 * 60 + m1); // Más recientes primero
+        });
+    
+    if (completados.length === 0) {
+        lista.innerHTML = '<div style="text-align:center; color:#64748b; padding:30px">No hay servicios completados hoy</div>';
+        return;
+    }
+    
+    lista.innerHTML = `
+        <table style="width:100%">
+            <thead>
+                <tr>
+                    <th>REF</th>
+                    <th>HORA</th>
+                    <th>VUELO</th>
+                    <th>TERM</th>
+                    <th>CLIENTE</th>
+                    <th>LOC</th>
+                    <th>VEH</th>
+                    <th>PAX</th>
+                    <th>AGENCIA</th>
+                    <th>CONDUCTOR</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${completados.map(s => {
+                    const isSevilla = s.terminal === 'SVQ';
+                    const claseVehiculo = s.vehiculo.toUpperCase().includes('MV') || s.vehiculo.toUpperCase().includes('MB') ? 'mv' : 
+                                         s.vehiculo.toUpperCase().includes('SHUTTLE') ? 'shuttle' : 'tx';
+                    return `
+                        <tr ${isSevilla ? 'class="is-svq"' : ''}>
+                            <td style="color:#3b82f6; font-weight:700;">${s.codigo}</td>
+                            <td style="color:#10b981; font-weight:700;">${s.hAterrizaje || s.hProg}</td>
+                            <td style="color:#3b82f6; font-weight:700;">${s.vuelo}</td>
+                            <td><span class="t-badge bg-${s.terminal.toLowerCase()}" style="padding:4px 8px;">${s.terminal}</span></td>
+                            <td style="font-weight:700;">${s.cliente}</td>
+                            <td style="color:#3b82f6;">${s.loc}</td>
+                            <td><span class="veh-badge bg-${claseVehiculo}" style="padding:4px 8px; font-size:0.7rem;">${s.vehiculo}</span></td>
+                            <td>${s.pax}</td>
+                            <td>${s.agencia}</td>
+                            <td style="color:#10b981; font-weight:700;">${s.conductor || '-'}</td>
+                        </tr>
+                    `;
+                }).join('')}
+            </tbody>
+        </table>
+        <div style="margin-top:20px; text-align:center; color:#10b981; font-weight:700;">
+            ✅ ${completados.length} servicio${completados.length !== 1 ? 's' : ''} completado${completados.length !== 1 ? 's' : ''} hoy
+        </div>
+    `;
+}
+
+function renderArchivo() {
+    const lista = document.getElementById('noshowArchiveList');
+    const dateFrom = document.getElementById('filterDateFrom').value;
+    const dateTo = document.getElementById('filterDateTo').value;
+    
+    let filteredNoshows = noshows;
+    
+    if (dateFrom) {
+        const fromTime = new Date(dateFrom).getTime();
+        filteredNoshows = filteredNoshows.filter(n => n.timestamp >= fromTime);
+    }
+    
+    if (dateTo) {
+        const toTime = new Date(dateTo).getTime() + 86400000;
+        filteredNoshows = filteredNoshows.filter(n => n.timestamp < toTime);
+    }
+    
+    if (filteredNoshows.length === 0) {
+        lista.innerHTML = '<div style="text-align:center; color:#64748b; padding:30px">No hay NO-SHOWS</div>';
+        return;
+    }
+    
+    lista.innerHTML = filteredNoshows.sort((a, b) => b.timestamp - a.timestamp).map((n, idx) => `
+        <div class="noshow-item">
+            <button class="btn-delete-noshow" onclick="eliminarNoshow(${idx})">
+                <i class="fas fa-trash"></i>
+            </button>
+            <div class="noshow-header">
+                <div>
+                    <div class="noshow-client">${n.cliente}</div>
+                    <div class="noshow-date">${new Date(n.timestamp).toLocaleString('es-ES')}</div>
+                </div>
+            </div>
+            <div class="noshow-details">
+                <div><strong>Vuelo:</strong> ${n.vuelo}</div>
+                <div><strong>Terminal:</strong> ${n.terminal}</div>
+                <div><strong>H.Aterrizaje:</strong> ${n.hAterrizaje}</div>
+                <div><strong>Localizador:</strong> ${n.loc}</div>
+                <div><strong>Agencia:</strong> ${n.agencia}</div>
+                <div><strong>Conductor:</strong> ${n.conductor || 'N/A'}</div>
+            </div>
+            <div class="noshow-evidence">
+                <strong style="font-size:0.8rem">Evidencias:</strong>
+                <div class="evidence-images">
+                    ${n.fotos && n.fotos.length > 0 ? 
+                        n.fotos.map(f => `<img src="${f}" class="evidence-img" onclick="window.open('${f}','_blank')">`).join('') : ''
+                    }
+                    <label class="btn-upload-photo" for="uploadPhoto${idx}">
+                        <i class="fas fa-camera"></i><br>Subir
+                    </label>
+                    <input type="file" id="uploadPhoto${idx}" accept="image/*" style="display:none" onchange="subirFotoNoshow(${idx}, this)">
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+function subirFotoNoshow(idx, input) {
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            if (!noshows[idx].fotos) noshows[idx].fotos = [];
+            noshows[idx].fotos.push(e.target.result);
+            save();
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+
+function eliminarNoshow(idx) {
+    if (confirm('¿Eliminar?')) {
+        noshows.splice(idx, 1);
+        save();
+    }
+}
+
+// ========== MODO OSCURO/DÍA ==========
+function toggleTheme() {
+    document.body.classList.toggle('light-mode');
+    const isLight = document.body.classList.contains('light-mode');
+    document.getElementById('themeToggle').textContent = isLight ? '☀️' : '🌙';
+    localStorage.setItem('theme', isLight ? 'light' : 'dark');
+}
+
+// ========== TEST DE NOTIFICACIONES ==========
+function verificarConfiguracion() {
+    let diagnostico = '🔍 DIAGNÓSTICO DE NOTIFICACIONES\n\n';
+    
+    // 1. Soporte del navegador
+    if (!("Notification" in window)) {
+        diagnostico += '❌ Tu navegador NO soporta notificaciones\n';
+        diagnostico += '   Solución: Usa Chrome, Firefox, Edge o Safari actualizado\n\n';
+    } else {
+        diagnostico += '✅ Navegador soporta notificaciones\n\n';
+    }
+    
+    // 2. Permisos
+    diagnostico += '📊 Estado de permisos: ' + Notification.permission + '\n';
+    if (Notification.permission === 'granted') {
+        diagnostico += '✅ Permisos CONCEDIDOS\n\n';
+    } else if (Notification.permission === 'denied') {
+        diagnostico += '❌ Permisos DENEGADOS\n';
+        diagnostico += '   Solución:\n';
+        diagnostico += '   1. Click en 🔒 (candado) en la barra de dirección\n';
+        diagnostico += '   2. Busca "Notificaciones"\n';
+        diagnostico += '   3. Cambia a "Permitir"\n';
+        diagnostico += '   4. Recarga la página (F5)\n\n';
+    } else {
+        diagnostico += '⚠️ Permisos NO solicitados aún\n';
+        diagnostico += '   Solución: Click en 🔔 arriba\n\n';
+    }
+    
+    // 3. Variable interna
+    diagnostico += '📊 notificationsEnabled: ' + notificationsEnabled + '\n\n';
+    
+    // 4. Configuración de Windows
+    diagnostico += '🪟 POSIBLES PROBLEMAS DE WINDOWS:\n\n';
+    diagnostico += '1. Notificaciones de Windows desactivadas:\n';
+    diagnostico += '   Inicio → Configuración → Sistema → Notificaciones\n';
+    diagnostico += '   Activar: "Obtener notificaciones..."\n\n';
+    
+    diagnostico += '2. Chrome bloqueado en Windows:\n';
+    diagnostico += '   Inicio → Configuración → Sistema → Notificaciones\n';
+    diagnostico += '   Buscar "Google Chrome" → Activar\n\n';
+    
+    diagnostico += '3. Modo "No molestar" activo:\n';
+    diagnostico += '   Click en centro de notificaciones (esquina)\n';
+    diagnostico += '   Desactivar "No molestar"\n\n';
+    
+    diagnostico += '4. Configuración de Chrome:\n';
+    diagnostico += '   chrome://settings/content/notifications\n';
+    diagnostico += '   Verificar que "Los sitios pueden solicitar..."\n';
+    diagnostico += '   esté ACTIVADO\n\n';
+    
+    diagnostico += '═══════════════════════════════════\n\n';
+    
+    if (Notification.permission === 'granted') {
+        diagnostico += '✅ Los permisos están OK\n';
+        diagnostico += '   Si no ves notificaciones, el problema\n';
+        diagnostico += '   es de configuración de WINDOWS.\n\n';
+        diagnostico += '   Click en 🧪 para probar notificación simple\n';
+    }
+    
+    console.log(diagnostico);
+    alert(diagnostico);
+}
+
+function testNotificacion() {
+    console.log('🧪 TEST: Probando notificación...');
+    console.log('📊 Estado notificationsEnabled:', notificationsEnabled);
+    console.log('📊 Notification.permission:', Notification.permission);
+    
+    if (Notification.permission !== "granted") {
+        alert('⚠️ Notificaciones no activadas\n\nClick en 🔔 para activarlas primero');
+        return;
+    }
+    
+    // TEST 1: Notificación ultra-simple
+    try {
+        console.log('🧪 Creando notificación simple...');
+        const n = new Notification('TEST SIMPLE');
+        console.log('✅ Notificación simple creada');
+        setTimeout(() => n.close(), 5000);
+    } catch (e) {
+        console.error('❌ Error en notificación simple:', e);
+    }
+    
+    // TEST 2: Notificación con título y body
+    try {
+        console.log('🧪 Creando notificación con body...');
+        const n2 = new Notification('TEST COMPLETO', {
+            body: 'Este es el mensaje de prueba'
+        });
+        console.log('✅ Notificación completa creada');
+        setTimeout(() => n2.close(), 5000);
+    } catch (e) {
+        console.error('❌ Error en notificación completa:', e);
+    }
+    
+    // TEST 3: Notificación del sistema (la normal)
+    mostrarNotificacion(
+        '🧪 TEST - Notificación de prueba',
+        'Si ves esto, las notificaciones funcionan correctamente',
+        'success'
+    );
+    
+    alert('✅ 3 notificaciones de prueba enviadas\n\nMira la esquina inferior derecha de tu pantalla\n\nSi no ves nada, el problema es de configuración de Windows');
+}
+
+// Cargar tema guardado al inicio
+// (Se ejecuta en DOMContentLoaded)
+
+// ========== DESCARGAR COMPLETADOS ==========
+function descargarCompletados() {
+    const completados = db.filter(s => s.fecha === currentDate && s.estado === 'HIST' && !s.noshow);
+    
+    if (completados.length === 0) {
+        alert('No hay servicios completados hoy');
+        return;
+    }
+    
+    const data = completados.map(s => [
+        s.codigo,
+        s.hProg,
+        s.vuelo,
+        s.hAterrizaje || s.hProg,
+        s.terminal,
+        s.vehiculo,
+        s.pax,
+        s.cliente,
+        s.loc,
+        s.tel || '',
+        s.agencia,
+        s.conductor || ''
+    ]);
+    
+    data.unshift(['REF', 'H.PROG', 'VUELO', 'H.ATERR', 'TERMINAL', 'VEHICULO', 'PAX', 'CLIENTE', 'LOCALIZADOR', 'TELEFONO', 'AGENCIA', 'CONDUCTOR']);
+    
+    const ws = XLSX.utils.aoa_to_sheet(data);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Completados');
+    XLSX.writeFile(wb, `COMPLETADOS_${currentDate}.xlsx`);
+}
+
+// ========== REPORT POR AGENCIA ==========
+function toggleReportAgencias() {
+    const reportDiv = document.getElementById('reportAgencias');
+    if (reportDiv.style.display === 'none') {
+        renderReportAgencias();
+        reportDiv.style.display = 'block';
+    } else {
+        reportDiv.style.display = 'none';
+    }
+}
+
+function renderReportAgencias() {
+    const completados = db.filter(s => s.fecha === currentDate && s.estado === 'HIST' && !s.noshow);
+    
+    // Agrupar por agencia
+    const porAgencia = {};
+    completados.forEach(s => {
+        const agencia = s.agencia || 'SIN AGENCIA';
+        if (!porAgencia[agencia]) {
+            porAgencia[agencia] = [];
+        }
+        porAgencia[agencia].push(s);
+    });
+    
+    const reportDiv = document.getElementById('reportAgencias');
+    
+    reportDiv.innerHTML = `
+        <div style="background:var(--card); border-radius:10px; padding:20px; border:1px solid var(--border);">
+            <h3 style="margin-bottom:20px; color:var(--text);">📊 Report por Agencia - ${currentDate}</h3>
+            
+            <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap:15px; margin-bottom:20px;">
+                ${Object.keys(porAgencia).sort().map(agencia => {
+                    const servicios = porAgencia[agencia];
+                    const bcn = servicios.filter(s => s.terminal !== 'SVQ').length;
+                    const svq = servicios.filter(s => s.terminal === 'SVQ').length;
+                    
+                    return `
+                        <div style="background:rgba(16, 185, 129, 0.1); border-radius:8px; padding:15px; border:2px solid #10b981;">
+                            <div style="font-weight:900; font-size:1.1rem; color:var(--text); margin-bottom:8px;">
+                                ${agencia}
+                            </div>
+                            <div style="font-size:2rem; font-weight:900; color:#10b981; margin-bottom:8px;">
+                                ${servicios.length}
+                            </div>
+                            <div style="font-size:0.85rem; color:var(--text);">
+                                📍 BCN: ${bcn} | SVQ: ${svq}
+                            </div>
+                            <button onclick="descargarPorAgencia('${agencia}')" style="margin-top:10px; width:100%; padding:8px; background:#10b981; color:white; border:none; border-radius:4px; cursor:pointer; font-weight:700; font-size:0.8rem;">
+                                <i class="fas fa-download"></i> Descargar
+                            </button>
+                        </div>
+                    `;
+                }).join('')}
+            </div>
+            
+            <button onclick="descargarTodasAgencias()" style="width:100%; padding:12px; background:#3b82f6; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:700;">
+                <i class="fas fa-download"></i> Descargar TODAS las Agencias (archivo único)
+            </button>
+        </div>
+    `;
+}
+
+function descargarPorAgencia(agencia) {
+    const completados = db.filter(s => 
+        s.fecha === currentDate && 
+        s.estado === 'HIST' && 
+        !s.noshow && 
+        (s.agencia || 'SIN AGENCIA') === agencia
+    );
+    
+    if (completados.length === 0) {
+        alert('No hay servicios para esta agencia');
+        return;
+    }
+    
+    const data = completados.map(s => [
+        s.codigo,
+        s.hProg,
+        s.vuelo,
+        s.hAterrizaje || s.hProg,
+        s.terminal,
+        s.vehiculo,
+        s.pax,
+        s.cliente,
+        s.loc,
+        s.tel || '',
+        s.conductor || ''
+    ]);
+    
+    data.unshift(['REF', 'H.PROG', 'VUELO', 'H.ATERR', 'TERMINAL', 'VEHICULO', 'PAX', 'CLIENTE', 'LOCALIZADOR', 'TELEFONO', 'CONDUCTOR']);
+    
+    const ws = XLSX.utils.aoa_to_sheet(data);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, agencia.substring(0, 30));
+    
+    const nombreArchivo = `${agencia.replace(/[^a-z0-9]/gi, '_')}_${currentDate}.xlsx`;
+    XLSX.writeFile(wb, nombreArchivo);
+}
+
+function descargarTodasAgencias() {
+    const completados = db.filter(s => s.fecha === currentDate && s.estado === 'HIST' && !s.noshow);
+    
+    if (completados.length === 0) {
+        alert('No hay servicios completados hoy');
+        return;
+    }
+    
+    // Agrupar por agencia
+    const porAgencia = {};
+    completados.forEach(s => {
+        const agencia = s.agencia || 'SIN AGENCIA';
+        if (!porAgencia[agencia]) {
+            porAgencia[agencia] = [];
+        }
+        porAgencia[agencia].push(s);
+    });
+    
+    const wb = XLSX.utils.book_new();
+    
+    // Crear hoja resumen
+    const resumenData = [['AGENCIA', 'TOTAL', 'BCN', 'SEVILLA']];
+    Object.keys(porAgencia).sort().forEach(agencia => {
+        const servicios = porAgencia[agencia];
+        const bcn = servicios.filter(s => s.terminal !== 'SVQ').length;
+        const svq = servicios.filter(s => s.terminal === 'SVQ').length;
+        resumenData.push([agencia, servicios.length, bcn, svq]);
+    });
+    
+    const wsResumen = XLSX.utils.aoa_to_sheet(resumenData);
+    XLSX.utils.book_append_sheet(wb, wsResumen, 'RESUMEN');
+    
+    // Crear hoja para cada agencia
+    Object.keys(porAgencia).sort().forEach(agencia => {
+        const servicios = porAgencia[agencia];
+        const data = servicios.map(s => [
+            s.codigo,
+            s.hProg,
+            s.vuelo,
+            s.hAterrizaje || s.hProg,
+            s.terminal,
+            s.vehiculo,
+            s.pax,
+            s.cliente,
+            s.loc,
+            s.tel || '',
+            s.conductor || ''
+        ]);
+        
+        data.unshift(['REF', 'H.PROG', 'VUELO', 'H.ATERR', 'TERMINAL', 'VEHICULO', 'PAX', 'CLIENTE', 'LOCALIZADOR', 'TELEFONO', 'CONDUCTOR']);
+        
+        const ws = XLSX.utils.aoa_to_sheet(data);
+        XLSX.utils.book_append_sheet(wb, ws, agencia.substring(0, 30));
+    });
+    
+    XLSX.writeFile(wb, `REPORT_AGENCIAS_${currentDate}.xlsx`);
+}
+
+function exportarNoshows() {
+    const dateFrom = document.getElementById('filterDateFrom').value;
+    const dateTo = document.getElementById('filterDateTo').value;
+    
+    let filteredNoshows = noshows;
+    
+    if (dateFrom) {
+        const fromTime = new Date(dateFrom).getTime();
+        filteredNoshows = filteredNoshows.filter(n => n.timestamp >= fromTime);
+    }
+    
+    if (dateTo) {
+        const toTime = new Date(dateTo).getTime() + 86400000;
+        filteredNoshows = filteredNoshows.filter(n => n.timestamp < toTime);
+    }
+    
+    if (filteredNoshows.length === 0) {
+        alert('No hay NO-SHOWS');
+        return;
+    }
+    
+    const data = filteredNoshows.map(n => [
+        new Date(n.timestamp).toLocaleDateString('es-ES'),
+        new Date(n.timestamp).toLocaleTimeString('es-ES'),
+        n.cliente, n.vuelo, n.terminal, n.hAterrizaje, n.loc, n.agencia, n.conductor || '', n.tel || ''
+    ]);
+    
+    data.unshift(['Fecha', 'Hora', 'Cliente', 'Vuelo', 'Terminal', 'H.Aterrizaje', 'Localizador', 'Agencia', 'Conductor', 'Teléfono']);
+    
+    const ws = XLSX.utils.aoa_to_sheet(data);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'NO-SHOWS');
+    XLSX.writeFile(wb, `NO-SHOWS_${dateFrom||'all'}_${dateTo||'all'}.xlsx`);
+}
+
+function clienteContactado(id) {
+    if (confirm('¿Cliente contactado? +15 min')) {
+        const s = db.find(x => x.id === id);
+        if (s) {
+            s.tiempoEspera = Math.max(0, s.tiempoEspera) + 900; // 15 minutos = 900 segundos
+            localStorage.setItem('shuttle_master_pro', JSON.stringify(db));
+            renderAll();
+        }
+    }
+}
+
+function completarServicio(id) {
+    if (confirm('✅ ¿Servicio completado?\n\nEl cliente ha sido recogido correctamente.')) {
+        const s = db.find(x => x.id === id);
+        if (s) {
+            // Limpiar timer
+            if (timerIntervals[id]) {
+                clearInterval(timerIntervals[id]);
+                delete timerIntervals[id];
+            }
+            
+            // Limpiar notificaciones
+            if (notifiedTimers[id]) {
+                delete notifiedTimers[id];
+            }
+            
+            // Marcar como histórico
+            s.estado = 'HIST';
+            s.noshow = false;
+            
+            // NOTIFICACIÓN: Servicio completado
+            mostrarNotificacion(
+                `✅ Servicio completado`,
+                `${s.cliente} recogido por ${s.conductor || 'conductor'}`,
+                'success'
+            );
+            
+            localStorage.setItem('shuttle_master_pro', JSON.stringify(db));
+            renderAll();
+            
+            console.log('✅ Servicio completado:', s.codigo, s.cliente);
+        }
+    }
+}
+
+function iniciarNoShow(id) {
+    currentNoshowId = id;
+    const s = db.find(x => x.id === id);
+    if (!s) return;
+    
+    document.getElementById('modalBody').innerHTML = `
+        <div class="modal-field">
+            <div class="modal-label">Cliente:</div>
+            <div style="font-size:1rem; font-weight:700;">${s.cliente}</div>
+        </div>
+        <div class="modal-field">
+            <div class="modal-label">Vuelo:</div>
+            <div>${s.vuelo} - Terminal ${s.terminal}</div>
+        </div>
+        <div class="modal-field">
+            <div class="modal-label">Tiempo esperado:</div>
+            <div>${Math.floor((3600 - (s.tiempoEspera || 0)) / 60)} minutos</div>
+        </div>
+        <div class="modal-field">
+            <div class="modal-label">Notas:</div>
+            <textarea class="modal-input" id="noshowNotas" rows="2"></textarea>
+        </div>
+    `;
+    
+    document.getElementById('noshowModal').classList.add('active');
+}
+
+function closeNoshowModal() {
+    document.getElementById('noshowModal').classList.remove('active');
+    currentNoshowId = null;
+}
+
+function confirmNoShow() {
+    if (!currentNoshowId) return;
+    
+    const s = db.find(x => x.id === currentNoshowId);
+    if (!s) return;
+    
+    playNoshowAlert();
+    
+    noshows.push({
+        ...s,
+        timestamp: Date.now(),
+        tiempoEsperaTotal: Math.floor((3600 - (s.tiempoEspera || 0)) / 60) + ' min',
+        fotos: [],
+        notas: document.getElementById('noshowNotas').value
+    });
+    
+    enviarWhatsAppAgencia(s);
+    
+    if (timerIntervals[currentNoshowId]) {
+        clearInterval(timerIntervals[currentNoshowId]);
+        delete timerIntervals[currentNoshowId];
+    }
+    
+    // Limpiar notificaciones
+    if (notifiedTimers[currentNoshowId]) {
+        delete notifiedTimers[currentNoshowId];
+    }
+    
+    s.noshow = true;
+    s.estado = 'HIST';
+    
+    // NOTIFICACIÓN: NO-SHOW confirmado
+    mostrarNotificacion(
+        `❌ NO-SHOW registrado`,
+        `${s.cliente} • ${s.vuelo} • WhatsApp enviado a ${s.agencia}`,
+        'noshow'
+    );
+    
+    save();
+    closeNoshowModal();
+    alert('✅ NO-SHOW registrado');
+}
+
+function enviarWA(id) {
+    const s = db.find(x => x.id === id);
+    if (!s) return;
+    
+    let cleanTel = String(s.tel).replace(/[^0-9]/g,'');
+    if(!cleanTel) return alert("Falta teléfono");
+    
+    const mensaje = generarMensajeCliente(s);
+    window.open(`https://wa.me/${cleanTel}?text=${encodeURIComponent(mensaje)}`);
+    
+    if(s.estado === 'PROG') {
+        s.estado = 'PISTA';
+        s.tiempoEspera = 3600;
+        
+        // Guardar inmediatamente
+        localStorage.setItem('shuttle_master_pro', JSON.stringify(db));
+        
+        // Limpiar timer anterior si existe
+        if (timerIntervals[id]) {
+            clearInterval(timerIntervals[id]);
+            delete timerIntervals[id];
+        }
+        
+        // Crear nuevo timer
+        timerIntervals[id] = setInterval(() => {
+            const servicio = db.find(serv => serv.id === id);
+            if (!servicio || servicio.estado !== 'PISTA') {
+                clearInterval(timerIntervals[id]);
+                delete timerIntervals[id];
+                return;
+            }
+            
+            servicio.tiempoEspera--;
+            
+            // VERIFICACIÓN A LOS 45 MINUTOS (900 segundos restantes = 15 min transcurridos)
+            if (servicio.tiempoEspera === 2700 && !servicio.verificado45min) {
+                servicio.verificado45min = true;
+                mostrarVerificacionRecogida(servicio.id);
+            }
+            
+            if (servicio.tiempoEspera <= 0) {
+                clearInterval(timerIntervals[id]);
+                delete timerIntervals[id];
+                playNoshowAlert();
+            }
+            
+            // Guardar solo DB, NO llamar save() para evitar re-render
+            localStorage.setItem('shuttle_master_pro', JSON.stringify(db));
+        }, 1000);
+        
+        // Ahora sí hacer render
+        renderAll();
+    }
+}
+
+function enviarWhatsAppLote() {
+    // Obtener todos los checkboxes seleccionados
+    const checkboxes = document.querySelectorAll('.service-checkbox:checked');
+    
+    if (checkboxes.length === 0) {
+        alert('⚠️ Selecciona al menos un servicio');
+        return;
+    }
+    
+    const servicios = [];
+    checkboxes.forEach(cb => {
+        const id = parseInt(cb.dataset.id);
+        const s = db.find(x => x.id === id);
+        if (s) {
+            let cleanTel = String(s.tel).replace(/[^0-9]/g,'');
+            if (cleanTel) {
+                servicios.push(s);
+            }
+        }
+    });
+    
+    if (servicios.length === 0) {
+        alert('⚠️ Los servicios seleccionados no tienen teléfono válido');
+        return;
+    }
+    
+    // Confirmar
+    const confirmMsg = `📱 Enviar WhatsApp a ${servicios.length} cliente(s)?\n\nSe abrirán ${servicios.length} pestañas de WhatsApp.\n\nConsejos:\n- Permite ventanas emergentes si el navegador lo solicita\n- Recorre las pestañas con Ctrl+Tab\n- Presiona Enter en cada una para enviar`;
+    
+    if (!confirm(confirmMsg)) return;
+    
+    console.log(`📱 Enviando WhatsApp a ${servicios.length} servicios...`);
+    
+    // Abrir todas las pestañas de WhatsApp
+    servicios.forEach((s, index) => {
+        setTimeout(() => {
+            let cleanTel = String(s.tel).replace(/[^0-9]/g,'');
+            const mensaje = generarMensajeCliente(s);
+            window.open(`https://wa.me/${cleanTel}?text=${encodeURIComponent(mensaje)}`, '_blank');
+            
+            // Cambiar estado a PISTA si estaba PROG
+            if (s.estado === 'PROG') {
+                s.estado = 'PISTA';
+                s.tiempoEspera = 3600;
+                
+                // Crear timer
+                if (timerIntervals[s.id]) {
+                    clearInterval(timerIntervals[s.id]);
+                }
+                
+                timerIntervals[s.id] = setInterval(() => {
+                    const servicio = db.find(serv => serv.id === s.id);
+                    if (!servicio || servicio.estado !== 'PISTA') {
+                        clearInterval(timerIntervals[s.id]);
+                        delete timerIntervals[s.id];
+                        return;
+                    }
+                    servicio.tiempoEspera--;
+                    if (servicio.tiempoEspera <= 0) {
+                        servicio.tiempoEspera = 0;
+                    }
+                    localStorage.setItem('shuttle_master_pro', JSON.stringify(db));
+                }, 1000);
+            }
+        }, index * 500); // Delay de 500ms entre cada ventana para no saturar el navegador
+    });
+    
+    // Guardar cambios
+    localStorage.setItem('shuttle_master_pro', JSON.stringify(db));
+    
+    // Deseleccionar todos
+    document.getElementById('selectAll').checked = false;
+    document.querySelectorAll('.service-checkbox').forEach(cb => cb.checked = false);
+    
+    // Actualizar vista
+    setTimeout(() => {
+        renderAll();
+        alert(`✅ ${servicios.length} WhatsApp enviados\n\nRecorre las pestañas con Ctrl+Tab y presiona Enter en cada una`);
+    }, servicios.length * 500 + 1000);
+}
+
+function enviarWhatsAppAgencia(s) {
+    const numeroAgencia = numerosAgencias[s.agencia] || '';
+    if (!numeroAgencia) {
+        alert(`⚠️ No hay WhatsApp para ${s.agencia}`);
+        return;
+    }
+    
+    const mensaje = `🚨 *NO-SHOW REPORT*
+
+*Agencia:* ${s.agencia}
+*Cliente:* ${s.cliente}
+*Ref:* ${s.codigo}
+*Localizador:* ${s.loc}
+*Terminal:* ${s.terminal}
+*Vuelo:* ${s.vuelo}
+*Hora aterrizaje:* ${s.hAterrizaje}
+*Conductor:* ${s.conductor || 'N/A'}
+
+Cliente no localizado tras 60 minutos.
+
+— Shuttle Master`;
+    
+    window.open(`https://wa.me/${numeroAgencia}?text=${encodeURIComponent(mensaje)}`, '_blank');
+}
+
+function generarMensajeCliente(servicio) {
+    // Cargar plantilla personalizada o usar default
+    const plantilla = localStorage.getItem('plantilla_whatsapp') || getPlantillaDefault();
+    
+    let ubicacion = "", enlace = "";
+    
+    if (servicio.terminal === 'T1') {
+        ubicacion = "Oficina de Turismo de Catalunya";
+        enlace = "https://maps.app.goo.gl/oBDrgRGNVb9kZfn16";
+    } else if (servicio.terminal === 'T2A') {
+        ubicacion = "Broadway Cafetería (exterior)";
+        enlace = "https://maps.app.goo.gl/CSvQBdwaBNgT8RPd7";
+    } else if (servicio.terminal === 'T2B') {
+        ubicacion = "Caballo Negro de Fernando Botero";
+        enlace = "https://maps.app.goo.gl/ntAc5FCyazqvo8cX6";
+    } else if (servicio.terminal === 'T2C') {
+        ubicacion = "Broadway Cafetería (interior)";
+        enlace = "https://maps.app.goo.gl/e5xw7UBWe25uDqDw6";
+    } else if (servicio.terminal === 'SVQ') {
+        ubicacion = "Café Ritazza - Salidas";
+        enlace = "https://maps.app.goo.gl/sevilla-ritazza";
+    }
+    
+    // Reemplazar variables
+    return plantilla
+        .replace(/{cliente}/g, servicio.cliente)
+        .replace(/{terminal}/g, servicio.terminal)
+        .replace(/{ubicacion}/g, ubicacion)
+        .replace(/{enlace}/g, enlace)
+        .replace(/{loc}/g, servicio.loc);
+}
+
+function getPlantillaDefault() {
+    return `*ESPAÑOL* 🇪🇸
+¡Bienvenido/a *{cliente}*!
+Le esperamos en Terminal *{terminal}* con cartel.
+📍 Punto de encuentro: *{ubicacion}*
+Loc: *{loc}*
+
+━━━━━━━━━━━━━━━
+
+*ENGLISH* 🇬🇧
+Welcome *{cliente}*!
+Waiting at Terminal *{terminal}* with sign.
+📍 Meeting point: *{ubicacion}*
+Ref: *{loc}*
+
+━━━━━━━━━━━━━━━
+
+*ITALIANO* 🇮🇹
+Benvenuto/a *{cliente}*!
+Vi aspettiamo Terminal *{terminal}*.
+📍 Punto d'incontro: *{ubicacion}*
+Rif: *{loc}*
+
+━━━━━━━━━━━━━━━
+
+📍 *UBICACIÓN / LOCATION / POSIZIONE:*
+{enlace}`;
+}
+
+function nuevoServicio() {
+    db.push({
+        id: Date.now(),
+        fecha: currentDate,
+        codigo: 'ID',
+        hProg: '00:00',
+        hAterrizaje: '00:00',
+        vuelo: 'VY',
+        terminal: 'T1',
+        vehiculo: 'TX4',
+        pax: '4',
+        cliente: 'NUEVO',
+        loc: '',
+        tel: '',
+        agencia: '',
+        aeropuerto: 'Aero BCN',
+        estado: 'PROG'
+    });
+    save();
+}
+
+function upd(id, field, value) {
+    const s = db.find(x => x.id === id);
+    if (s) {
+        s[field] = value;
+        if (field === 'vuelo' && value) {
+            s.terminal = detectarTerminal(value.toUpperCase());
+            s.aeropuerto = (s.terminal === 'SVQ') ? 'Aero Sevilla' : 'Aero BCN';
+        }
+        save();
+    }
+}
+
+function rotarTerminal(id) {
+    const s = db.find(x => x.id === id);
+    const terminales = ['T1','T2A','T2B','T2C','SVQ'];
+    s.terminal = terminales[(terminales.indexOf(s.terminal)+1)%5];
+    s.aeropuerto = (s.terminal === 'SVQ') ? 'Aero Sevilla' : 'Aero Sevilla';
+    save();
+}
+
+function rotarVehiculo(id) {
+    const s = db.find(x => x.id === id);
+    const vehiculos = ['TX4','TX5','MV5','MV7','MV8','MB9','Shuttle'];
+    const paxValues = {'TX4':4,'TX5':5,'MV5':5,'MV7':7,'MV8':8,'MB9':9,'Shuttle':8};
+    const currentIndex = vehiculos.indexOf(s.vehiculo);
+    s.vehiculo = vehiculos[(currentIndex + 1) % vehiculos.length];
+    s.pax = paxValues[s.vehiculo] || 4;
+    save();
+}
+
+function eliminarServicio(id) {
+    if (confirm('¿Eliminar?')) {
+        if (timerIntervals[id]) {
+            clearInterval(timerIntervals[id]);
+            delete timerIntervals[id];
+        }
+        db = db.filter(s => s.id !== id);
+        save();
+    }
+}
+
+function toggleSelectAll() {
+    const selectAll = document.getElementById('selectAll');
+    const checkboxes = document.querySelectorAll('.service-checkbox');
+    checkboxes.forEach(cb => cb.checked = selectAll.checked);
+}
+
+function eliminarSeleccionados() {
+    const checkboxes = document.querySelectorAll('.service-checkbox:checked');
+    const ids = Array.from(checkboxes).map(cb => cb.dataset.id);
+    
+    if (ids.length === 0) {
+        alert("Seleccione servicios");
+        return;
+    }
+    
+    if (confirm(`¿Eliminar ${ids.length}?`)) {
+        ids.forEach(id => {
+            if (timerIntervals[id]) {
+                clearInterval(timerIntervals[id]);
+                delete timerIntervals[id];
+            }
+        });
+        
+        db = db.filter(s => !ids.includes(String(s.id)));
+        document.getElementById('selectAll').checked = false;
+        save();
+    }
+}
+
+// ========== IMPORTACIÓN EXCEL CON/SIN HEADERS ==========
+document.getElementById('excelInput').onchange = function(e) {
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+        try {
+            const data = new Uint8Array(evt.target.result);
+            const workbook = XLSX.read(data, {type: 'array'});
+            const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+            const rows = XLSX.utils.sheet_to_json(firstSheet, {header: 1, defval: ""});
+            
+            if (rows.length < 1) {
+                alert('❌ Excel vacío o sin datos');
+                return;
+            }
+            
+            console.log('📋 Primeras 2 filas:', rows.slice(0, 2));
+            
+            // DETECTAR SI HAY HEADERS O NO
+            let hasHeaders = false;
+            let startRow = 0;
+            
+            // Si la primera fila tiene texto que parece header (CLIENTE, VUELO, etc)
+            const firstRow = rows[0].map(h => String(h).toUpperCase().trim());
+            if (firstRow.some(h => 
+                h.includes('CLIENTE') || h.includes('VUELO') || h.includes('REF') || 
+                h.includes('NOMBRE') || h.includes('FLIGHT') || h.includes('HORA')
+            )) {
+                hasHeaders = true;
+                startRow = 1;
+                console.log('✅ Headers detectados en fila 1');
+            } else {
+                hasHeaders = false;
+                startRow = 0;
+                console.log('⚠️ NO hay headers, usando posiciones fijas');
+            }
+            
+            let importados = 0;
+            
+            // MAPEO FIJO PARA TU FORMATO (sin headers):
+            // Col 0: REF
+            // Col 1: H.PROG
+            // Col 2: AEROPUERTO (origen)
+            // Col 3: VUELO
+            // Col 4: VEHICULO
+            // Col 5: PAX
+            // Col 6: CLIENTE
+            // Col 7: LOC
+            // Col 8: TEL
+            // Col 9: AGENCIA
+            // Col 10: AEROPUERTO (destino)
+            
+            rows.slice(startRow).forEach((r, i) => {
+                // Detectar columna cliente (puede ser col 6 o 7)
+                let cliente = String(r[6] || r[7] || "").trim();
+                
+                if (!cliente || cliente === "") return;
+                
+                const ref = String(r[0] || "").trim();
+                const hProg = formatExcelTime(r[1]) || "00:00";
+                const vuelo = String(r[3] || "").toUpperCase().trim();
+                const vehiculo = String(r[4] || "TX4").trim();
+                const pax = String(r[5] || "4").trim();
+                const loc = String(r[7] || r[8] || "").trim();
+                const tel = String(r[8] || r[9] || "").trim();
+                const agencia = String(r[9] || r[10] || "").trim();
+                
+                // AEROPUERTO - buscar en varias columnas
+                let aeropuertoExcel = "";
+                for (let col of [2, 10, 11]) {
+                    const val = String(r[col] || "").toUpperCase().trim();
+                    if (val && (val.includes('SEVILLA') || val.includes('SVQ') || val.includes('BCN'))) {
+                        aeropuertoExcel = val;
+                        break;
+                    }
+                }
+                
+                console.log(`Fila ${i+startRow+1}: Cliente=[${cliente}] Vuelo=[${vuelo}] Aeropuerto=[${aeropuertoExcel}]`);
+                
+                // Detectar terminal y aeropuerto
+                let terminal = detectarTerminal(vuelo);
+                let aeropuerto = 'Aero BCN';
+                
+                // PRIORIDAD: Si Excel dice Sevilla/SVQ, FORZAR terminal SVQ
+                if (aeropuertoExcel && (aeropuertoExcel.includes('SEVILLA') || aeropuertoExcel.includes('SVQ'))) {
+                    terminal = 'SVQ';
+                    aeropuerto = 'Aero Sevilla';
+                    console.log(`🌸 SEVILLA detectado - Fila ${i+startRow+1}:`, cliente, aeropuertoExcel);
+                } else if (terminal === 'SVQ') {
+                    aeropuerto = 'Aero Sevilla';
+                }
+                
+                const nuevoServicio = {
+                    id: Date.now() + i,
+                    fecha: currentDate,
+                    codigo: ref || `ID${i+1}`,
+                    hProg: hProg,
+                    hAterrizaje: hProg, // Usar misma hora si no hay H.REAL
+                    vuelo: vuelo || 'VY',
+                    terminal: terminal,
+                    vehiculo: vehiculo,
+                    pax: pax,
+                    cliente: cliente,
+                    loc: loc,
+                    tel: tel,
+                    agencia: agencia,
+                    aeropuerto: aeropuerto,
+                    estado: 'PROG'
+                };
+                
+                db.push(nuevoServicio);
+                importados++;
+                
+                // Log si es Sevilla
+                if (terminal === 'SVQ') {
+                    console.log('✅ Servicio Sevilla añadido:', nuevoServicio.codigo, nuevoServicio.cliente);
+                }
+            });
+            
+            save();
+            
+            alert(`✅ ${importados} servicios importados\n\n${hasHeaders ? '📋 Excel con headers' : '📋 Excel sin headers (posiciones fijas)'}`);
+            
+        } catch (error) {
+            console.error('Error al importar Excel:', error);
+            alert('❌ Error al procesar el Excel: ' + error.message);
+        }
+    };
+    reader.readAsArrayBuffer(e.target.files[0]);
+};
+
+function renderAll() {
+    if (currentView === 'dashboard') renderDashboard();
+    else if (currentView === 'gestion') renderGestion();
+    else if (currentView === 'completados') renderCompletados();
+    else if (currentView === 'archivo') renderArchivo();
+}
+
+// ========== INICIALIZAR AL CARGAR PÁGINA ==========
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('📄 DOM cargado, inicializando...');
+    
+    // Inicializar Firebase
+    const firebaseReady = initializeFirebase();
+    
+    if (firebaseReady) {
+        console.log('🔥 Firebase listo - sincronización en tiempo real activada');
+        updateSyncIndicator(true);
+    } else {
+        console.warn('⚠️ Firebase no pudo inicializarse - usando solo local');
+        updateSyncIndicator(false);
+    }
+    
+    inicializarTimers();
+    renderAll();
+    
+    // Cargar tema guardado
+    const savedTheme = localStorage.getItem('theme');
+    if (savedTheme === 'light') {
+        document.body.classList.add('light-mode');
+        const themeBtn = document.getElementById('themeToggle');
+        if (themeBtn) themeBtn.textContent = '☀️';
+    }
+    
+    // Solicitar permisos de notificación al cargar (después de 2 segundos)
+    setTimeout(async () => {
+        const granted = await solicitarPermisoNotificaciones();
+        const btn = document.getElementById('notifButton');
+        if (btn) {
+            if (granted) {
+                btn.textContent = '🔔';
+                btn.style.background = 'rgba(16, 185, 129, 0.2)';
+                btn.title = 'Notificaciones activadas';
+            } else {
+                btn.textContent = '🔕';
+                btn.title = 'Click para activar notificaciones';
+            }
+        }
+    }, 2000);
+    
+    console.log('🚀 Shuttle Master Pro cargado');
+    console.log('📊 Servicios en BD:', db.length);
+    console.log('📊 NO-SHOWS:', noshows.length);
+    console.log('☁️ Sincronización Firebase: ' + (firebaseReady ? 'ACTIVADA' : 'DESACTIVADA'));
+    
+    // Auto-cargar conductores del día si hay turnos semanales
+    setTimeout(() => {
+        const turnosGuardados = JSON.parse(localStorage.getItem('turnos_semanales')) || { 
+            sevilla_dia: {}, sevilla_noche: {}, barcelona_dia: {}, barcelona_noche: {} 
+        };
+        const hoy = currentDate;
+        
+        const hayTurnos = ['sevilla_dia', 'sevilla_noche', 'barcelona_dia', 'barcelona_noche']
+            .some(clave => turnosGuardados[clave] && turnosGuardados[clave][hoy]);
+        
+        if (hayTurnos && conductores.filter(c => c.fecha === hoy).length === 0) {
+            console.log('📅 Auto-cargando conductores del día...');
+            cargarConductoresHoy();
+        }
+    }, 3000);
+});
+
+// ========== CONDUCTORES ==========
+let turnosExtraidos = [];
+let turnosSemanales = JSON.parse(localStorage.getItem('turnos_semanales')) || { 
+    sevilla_dia: {}, 
+    sevilla_noche: {}, 
+    barcelona_dia: {}, 
+    barcelona_noche: {} 
+};
+
+function saveTurnosSemanales() {
+    localStorage.setItem('turnos_semanales', JSON.stringify(turnosSemanales));
+    if (cloudEnabled && firebaseInitialized) {
+        database.ref('turnos_semanales').set(turnosSemanales);
+    }
+}
+
+async function subirExcelSemanal(event, ciudad, turno) {
+    const file = event.target.files[0];
+    if (!file) return;
+    
+    const clave = `${ciudad}_${turno}`; // sevilla_dia, barcelona_noche, etc.
+    
+    console.log(`📊 Procesando Excel: ${ciudad} ${turno}`);
+    console.log(`📄 Archivo: ${file.name}`);
+    
+    const lista = document.getElementById('conductoresList');
+    lista.innerHTML = `
+        <div style="grid-column:1/-1; text-align:center; padding:40px;">
+            <i class="fas fa-spinner fa-spin" style="font-size:3rem; color:#3b82f6;"></i>
+            <p style="margin-top:15px;">Procesando Excel ${ciudad.toUpperCase()} - ${turno.toUpperCase()}...</p>
+            <p style="font-size:0.85rem; color:#64748b;">Extrayendo turnos de los 7 días</p>
+            <p style="font-size:0.75rem; color:#64748b; margin-top:10px;">Archivo: ${file.name}</p>
+        </div>
+    `;
+    
+    try {
+        const data = await file.arrayBuffer();
+        console.log('✅ Archivo leído, tamaño:', data.byteLength, 'bytes');
+        
+        const workbook = XLSX.read(data, { cellDates: true });
+        console.log('✅ Excel parseado, hojas:', workbook.SheetNames);
+        
+        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: null });
+        
+        console.log('✅ Datos extraídos:', rows.length, 'filas');
+        
+        // Fila de fechas (índice 3)
+        const fechasRow = rows[3] || [];
+        const headersRow = rows[6] || [];
+        
+        console.log('📅 Buscando fechas en fila 4...');
+        
+        let diasProcesados = 0;
+        let conductoresTotales = 0;
+        
+        // Buscar todas las fechas en la fila
+        for (let colIdx = 0; colIdx < fechasRow.length; colIdx++) {
+            const cell = fechasRow[colIdx];
+            if (!cell) continue;
+            
+            // Parsear fecha
+            let fecha = null;
+            if (typeof cell === 'string' && (cell.includes('/') || cell.includes('-'))) {
+                const parts = cell.includes('/') ? cell.split('/') : cell.split('-');
+                if (parts.length === 3) {
+                    if (parts[0].length === 4) {
+                        fecha = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+                    } else {
+                        fecha = new Date(parseInt(parts[2]), parseInt(parts[1]) - 1, parseInt(parts[0]));
+                    }
+                }
+            } else if (cell instanceof Date || (typeof cell === 'object' && cell.getDate)) {
+                fecha = cell;
+            } else if (!isNaN(cell)) {
+                const num = parseFloat(cell);
+                if (num > 40000 && num < 50000) {
+                    fecha = XLSX.SSF.parse_date_code(num);
+                    if (fecha) fecha = new Date(fecha.y, fecha.m - 1, fecha.d);
+                }
+            }
+            
+            if (!fecha || !fecha.getDate) continue;
+            
+            // Fecha en formato YYYY-MM-DD
+            const fechaKey = `${fecha.getFullYear()}-${(fecha.getMonth() + 1).toString().padStart(2, '0')}-${fecha.getDate().toString().padStart(2, '0')}`;
+            
+            console.log(`📅 Fecha encontrada: ${fechaKey} en columna ${colIdx}`);
+            
+            // Buscar columnas para este día
+            let cocheIdx = -1, codigoIdx = -1, conductorIdx = -1, salidaIdx = -1;
+            
+            for (let i = colIdx; i < Math.min(colIdx + 15, headersRow.length); i++) {
+                const header = (headersRow[i] || '').toString().toUpperCase();
+                if (header.includes('COCHE') && header.includes('ASIG') && cocheIdx === -1) cocheIdx = i;
+                else if (header.includes('CODIGO') && codigoIdx === -1) codigoIdx = i;
+                else if (header.includes('CONDUCTOR') && conductorIdx === -1) conductorIdx = i;
+                else if (header.includes('SALIDA') && salidaIdx === -1) salidaIdx = i;
+            }
+            
+            console.log(`  Columnas: Coche=${cocheIdx}, Código=${codigoIdx}, Conductor=${conductorIdx}, Salida=${salidaIdx}`);
+            
+            if (cocheIdx === -1 || conductorIdx === -1 || salidaIdx === -1) {
+                console.warn(`  ⚠️ No se encontraron todas las columnas para ${fechaKey}`);
+                continue;
+            }
+            
+            // Extraer conductores de este día
+            const conductoresDia = [];
+            
+            for (let rowIdx = 7; rowIdx < Math.min(rows.length, 50); rowIdx++) {
+                const row = rows[rowIdx];
+                if (!row) continue;
+                
+                const vehiculo = (row[cocheIdx] || '').toString().trim();
+                const codigo = (row[codigoIdx] || '').toString().trim();
+                const nombre = (row[conductorIdx] || '').toString().trim();
+                const salida = row[salidaIdx];
+                
+                if (!vehiculo || vehiculo.length < 2) continue;
+                if (!nombre || nombre.length < 3 || 
+                    nombre.toUpperCase().includes('EMBRAGUE') ||
+                    nombre.toUpperCase().includes('FALLO') ||
+                    nombre === '0' || nombre === 'None') continue;
+                
+                // Convertir hora
+                let horaStr = '16:15';
+                if (salida) {
+                    const salidaStr = salida.toString();
+                    if (salidaStr.includes(':')) {
+                        horaStr = salidaStr.substring(0, 5);
+                    } else if (!isNaN(salida)) {
+                        const num = parseFloat(salida);
+                        if (num < 1) {
+                            const hours = Math.floor(num * 24);
+                            const minutes = Math.floor((num * 24 * 60) % 60);
+                            horaStr = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+                        }
+                    }
+                }
+                
+                const esMinibus = vehiculo.toUpperCase().startsWith('M');
+                
+                conductoresDia.push({
+                    vehiculo: vehiculo,
+                    codigo: codigo || 'C-??',
+                    nombre: nombre,
+                    entrada: horaStr,
+                    tipo: esMinibus ? 'M' : 'V',
+                    ciudad: ciudad,
+                    turno: turno
+                });
+            }
+            
+            console.log(`  ✅ ${conductoresDia.length} conductores extraídos`);
+            
+            if (conductoresDia.length > 0) {
+                if (!turnosSemanales[clave]) turnosSemanales[clave] = {};
+                turnosSemanales[clave][fechaKey] = conductoresDia;
+                diasProcesados++;
+                conductoresTotales += conductoresDia.length;
+            }
+        }
+        
+        console.log(`\n📊 RESUMEN:`);
+        console.log(`  Días procesados: ${diasProcesados}`);
+        console.log(`  Conductores totales: ${conductoresTotales}`);
+        
+        if (diasProcesados === 0) {
+            alert(`⚠️ No se encontraron fechas válidas en el Excel\n\nVerifica:\n- El archivo es de formato semanal\n- Tiene fechas en la fila 4\n- Revisa la consola (F12) para más detalles`);
+            renderConductores();
+            return;
+        }
+        
+        saveTurnosSemanales();
+        renderConductores();
+        
+        alert(`✅ Excel procesado correctamente\n\n${ciudad.toUpperCase()} - ${turno.toUpperCase()}\n• ${diasProcesados} días guardados\n• ${conductoresTotales} conductores totales\n\nLos conductores se cargarán automáticamente cada día`);
+        
+    } catch (error) {
+        console.error('❌ ERROR:', error);
+        console.error('Stack:', error.stack);
+        alert(`❌ Error procesando Excel:\n\n${error.message}\n\nRevisa la consola (F12) para más detalles`);
+        renderConductores();
+    }
+}
+
+function cargarConductoresHoy() {
+    const hoy = currentDate; // YYYY-MM-DD
+    
+    let cargados = 0;
+    
+    // Limpiar conductores actuales del día
+    conductores = conductores.filter(c => c.fecha !== hoy);
+    
+    // Cargar de todos los turnos
+    const claves = ['sevilla_dia', 'sevilla_noche', 'barcelona_dia', 'barcelona_noche'];
+    
+    claves.forEach(clave => {
+        if (turnosSemanales[clave] && turnosSemanales[clave][hoy]) {
+            turnosSemanales[clave][hoy].forEach((c, idx) => {
+                conductores.push({
+                    id: Date.now() + cargados * 100,
+                    ...c,
+                    fecha: hoy,
+                    serviciosAsignados: []
+                });
+                cargados++;
+            });
+        }
+    });
+    
+    if (cargados === 0) {
+        alert(`⚠️ No hay turnos guardados para hoy (${hoy})\n\n¿Has subido los 4 Excel semanales?`);
+    } else {
+        saveConductores();
+        renderConductores();
+        alert(`✅ ${cargados} conductores cargados para hoy`);
+    }
+}
+
+function verTurnosSemanales() {
+    const lista = document.getElementById('conductoresList');
+    
+    let html = '<div style="grid-column:1/-1;">';
+    
+    // Sevilla
+    html += '<div style="background:var(--card); padding:20px; border-radius:8px; margin-bottom:20px;">';
+    html += '<h3 style="color:#e879f9; margin-bottom:15px;">✈️ SEVILLA</h3>';
+    
+    ['dia', 'noche'].forEach(turno => {
+        const clave = `sevilla_${turno}`;
+        const icon = turno === 'dia' ? '☀️' : '🌙';
+        
+        html += `<h4 style="margin:15px 0 10px 0;">${icon} Turno ${turno.toUpperCase()}</h4>`;
+        
+        const keys = Object.keys(turnosSemanales[clave] || {}).sort();
+        if (keys.length === 0) {
+            html += '<p style="color:#64748b; font-size:0.85rem;">No hay turnos guardados</p>';
+        } else {
+            keys.forEach(fecha => {
+                const conductores = turnosSemanales[clave][fecha];
+                const [y, m, d] = fecha.split('-');
+                const fechaObj = new Date(y, m - 1, d);
+                const diaNombre = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'][fechaObj.getDay()];
+                
+                html += `<div style="padding:10px; background:rgba(232,121,249,0.1); border-radius:6px; margin-bottom:8px; font-size:0.9rem;">`;
+                html += `<strong>${diaNombre} ${d}/${m}</strong> → ${conductores.length} conductores`;
+                html += `</div>`;
+            });
+        }
+    });
+    html += '</div>';
+    
+    // Barcelona
+    html += '<div style="background:var(--card); padding:20px; border-radius:8px;">';
+    html += '<h3 style="color:#3b82f6; margin-bottom:15px;">✈️ BARCELONA</h3>';
+    
+    ['dia', 'noche'].forEach(turno => {
+        const clave = `barcelona_${turno}`;
+        const icon = turno === 'dia' ? '☀️' : '🌙';
+        
+        html += `<h4 style="margin:15px 0 10px 0;">${icon} Turno ${turno.toUpperCase()}</h4>`;
+        
+        const keys = Object.keys(turnosSemanales[clave] || {}).sort();
+        if (keys.length === 0) {
+            html += '<p style="color:#64748b; font-size:0.85rem;">No hay turnos guardados</p>';
+        } else {
+            keys.forEach(fecha => {
+                const conductores = turnosSemanales[clave][fecha];
+                const [y, m, d] = fecha.split('-');
+                const fechaObj = new Date(y, m - 1, d);
+                const diaNombre = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'][fechaObj.getDay()];
+                
+                html += `<div style="padding:10px; background:rgba(59,130,246,0.1); border-radius:6px; margin-bottom:8px; font-size:0.9rem;">`;
+                html += `<strong>${diaNombre} ${d}/${m}</strong> → ${conductores.length} conductores`;
+                html += `</div>`;
+            });
+        }
+    });
+    html += '</div>';
+    
+    html += '<button class="btn-primary" onclick="renderConductores()" style="margin-top:20px;">Volver</button>';
+    html += '</div>';
+    
+    lista.innerHTML = html;
+}
+
+function limpiarTurnosSemanales() {
+    if (!confirm('⚠️ ¿Eliminar TODOS los turnos semanales guardados?\n\nEsto NO se puede deshacer')) return;
+    
+    turnosSemanales = { sevilla_dia: {}, sevilla_noche: {}, barcelona_dia: {}, barcelona_noche: {} };
+    saveTurnosSemanales();
+    
+    alert('✅ Turnos semanales eliminados');
+}
+
+function saveConductores() {
+    localStorage.setItem('shuttle_conductores', JSON.stringify(conductores));
+    if (cloudEnabled && firebaseInitialized) {
+        saveToFirebase();
+    }
+}
+
+async function procesarFotoTurnos(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    
+    // Mostrar loading
+    const lista = document.getElementById('conductoresList');
+    lista.innerHTML = `
+        <div style="grid-column:1/-1; text-align:center; padding:40px;">
+            <i class="fas fa-spinner fa-spin" style="font-size:3rem; color:#3b82f6;"></i>
+            <p style="margin-top:15px;">Procesando imagen con OCR...</p>
+            <p style="font-size:0.85rem; color:#64748b;">Esto puede tardar 10-20 segundos</p>
+        </div>
+    `;
+    
+    try {
+        const result = await Tesseract.recognize(file, 'spa', {
+            logger: m => console.log(m)
+        });
+        
+        const texto = result.data.text;
+        console.log('📸 OCR Result:', texto);
+        
+        // Extraer turnos del texto
+        extraerTurnosDeTexto(texto);
+        
+    } catch (error) {
+        console.error('Error OCR:', error);
+        alert('❌ Error procesando imagen\n\nIntenta con mejor calidad o usa "Pegar Turnos"');
+        renderConductores();
+    }
+}
+
+function extraerTurnosDeTexto(texto) {
+    turnosExtraidos = [];
+    const lineas = texto.split('\n');
+    
+    lineas.forEach(linea => {
+        // Buscar patrones: V129, M305, C-92, etc.
+        const matchVehiculo = linea.match(/([VM]\d{2,3})/i);
+        const matchCodigo = linea.match(/C-?\s*(\d{1,3})/i);
+        const matchHora = linea.match(/(\d{1,2}):(\d{2})/);
+        
+        if (matchVehiculo && matchHora) {
+            // Extraer nombre (texto entre código y hora)
+            let nombre = linea;
+            if (matchCodigo) {
+                nombre = nombre.substring(nombre.indexOf(matchCodigo[0]) + matchCodigo[0].length);
+            }
+            if (matchHora) {
+                nombre = nombre.substring(0, nombre.indexOf(matchHora[0]));
+            }
+            nombre = nombre.replace(/[|]/g, '').trim();
+            
+            turnosExtraidos.push({
+                vehiculo: matchVehiculo[1].toUpperCase(),
+                codigo: matchCodigo ? `C-${matchCodigo[1]}` : 'C-??',
+                nombre: nombre || 'Sin nombre',
+                entrada: matchHora[0],
+                valido: true
+            });
+        }
+    });
+    
+    if (turnosExtraidos.length === 0) {
+        alert('⚠️ No se detectaron turnos en la imagen\n\nIntenta con:\n- Mejor iluminación\n- Foto más nítida\n- O usa "Pegar Turnos"');
+        renderConductores();
+        return;
+    }
+    
+    mostrarRevisionTurnos();
+}
+
+function mostrarRevisionTurnos() {
+    const lista = document.getElementById('conductoresList');
+    
+    lista.innerHTML = `
+        <div style="grid-column:1/-1;">
+            <div style="background:rgba(59,130,246,0.1); padding:20px; border-radius:8px; margin-bottom:20px;">
+                <h3 style="margin-bottom:10px;">📋 Revisar turnos extraídos (${turnosExtraidos.length})</h3>
+                <p style="font-size:0.85rem; color:#94a3b8; margin-bottom:15px;">
+                    Verifica que los datos sean correctos. Desmarca los erróneos.
+                </p>
+                
+                <div style="display:grid; gap:10px;">
+                    ${turnosExtraidos.map((t, i) => `
+                        <div style="display:grid; grid-template-columns:40px 80px 100px 1fr 80px 60px; gap:10px; align-items:center; background:var(--card); padding:10px; border-radius:6px;">
+                            <input type="checkbox" id="turno-${i}" checked style="width:20px; height:20px;">
+                            <input type="text" value="${t.vehiculo}" id="veh-${i}" style="padding:5px; background:var(--bg); border:1px solid var(--border); color:var(--text); border-radius:4px;">
+                            <input type="text" value="${t.codigo}" id="cod-${i}" style="padding:5px; background:var(--bg); border:1px solid var(--border); color:var(--text); border-radius:4px;">
+                            <input type="text" value="${t.nombre}" id="nom-${i}" style="padding:5px; background:var(--bg); border:1px solid var(--border); color:var(--text); border-radius:4px;">
+                            <input type="text" value="${t.entrada}" id="ent-${i}" style="padding:5px; background:var(--bg); border:1px solid var(--border); color:var(--text); border-radius:4px;">
+                            <span style="font-size:0.7rem; color:#64748b;">${t.vehiculo.startsWith('M') ? 'M' : 'V'}</span>
+                        </div>
+                    `).join('')}
+                </div>
+                
+                <div style="display:flex; gap:10px; margin-top:20px;">
+                    <button class="btn-success" onclick="confirmarTurnosExtraidos()">
+                        <i class="fas fa-check"></i> Confirmar e Importar
+                    </button>
+                    <button class="btn-secondary" onclick="cancelarExtraccion()">
+                        <i class="fas fa-times"></i> Cancelar
+                    </button>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+function confirmarTurnosExtraidos() {
+    let importados = 0;
+    
+    turnosExtraidos.forEach((t, i) => {
+        const check = document.getElementById(`turno-${i}`);
+        if (check && check.checked) {
+            const vehiculo = document.getElementById(`veh-${i}`).value;
+            const codigo = document.getElementById(`cod-${i}`).value;
+            const nombre = document.getElementById(`nom-${i}`).value;
+            const entrada = document.getElementById(`ent-${i}`).value;
+            
+            const esMinibus = vehiculo.toUpperCase().startsWith('M');
+            
+            conductores.push({
+                id: Date.now() + importados,
+                vehiculo: vehiculo,
+                codigo: codigo,
+                nombre: nombre,
+                entrada: entrada,
+                tipo: esMinibus ? 'M' : 'V',
+                serviciosAsignados: [],
+                fecha: currentDate
+            });
+            
+            importados++;
+        }
+    });
+    
+    saveConductores();
+    turnosExtraidos = [];
+    renderConductores();
+    
+    alert(`✅ ${importados} conductores importados desde foto`);
+}
+
+function cancelarExtraccion() {
+    turnosExtraidos = [];
+    renderConductores();
+}
+
+async function procesarExcelSemanal(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    
+    const lista = document.getElementById('conductoresList');
+    lista.innerHTML = `
+        <div style="grid-column:1/-1; text-align:center; padding:40px;">
+            <i class="fas fa-spinner fa-spin" style="font-size:3rem; color:#3b82f6;"></i>
+            <p style="margin-top:15px;">Leyendo Excel semanal...</p>
+        </div>
+    `;
+    
+    try {
+        const data = await file.arrayBuffer();
+        const workbook = XLSX.read(data, { cellDates: true });
+        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: null });
+        
+        console.log('📊 Excel leído:', rows.length, 'filas');
+        
+        // Fila de fechas (índice 3 en array = fila 4 Excel)
+        const fechasRow = rows[3] || [];
+        console.log('Fila fechas completa:', fechasRow);
+        
+        // Fecha actual  
+        const hoy = new Date(currentDate);
+        const diaHoy = hoy.getDate();
+        const mesHoy = hoy.getMonth() + 1;
+        const anoHoy = hoy.getFullYear();
+        
+        console.log(`Buscando: ${diaHoy}/${mesHoy}/${anoHoy}`);
+        
+        // Buscar columna que tenga la fecha de hoy
+        let colDiaHoy = -1;
+        
+        for (let i = 0; i < fechasRow.length; i++) {
+            const cell = fechasRow[i];
+            if (!cell) continue;
+            
+            // Intentar parsear fecha
+            let fecha = null;
+            
+            // Si es string con formato fecha
+            if (typeof cell === 'string' && (cell.includes('/') || cell.includes('-'))) {
+                // Formato: 16/02/2026 o 2026-02-16
+                const parts = cell.includes('/') ? cell.split('/') : cell.split('-');
+                if (parts.length === 3) {
+                    if (parts[0].length === 4) {
+                        // 2026-02-16
+                        fecha = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+                    } else {
+                        // 16/02/2026
+                        fecha = new Date(parseInt(parts[2]), parseInt(parts[1]) - 1, parseInt(parts[0]));
+                    }
+                }
+            }
+            // Si ya es objeto Date
+            else if (cell instanceof Date || (typeof cell === 'object' && cell.getDate)) {
+                fecha = cell;
+            }
+            // Si es string que parece fecha Excel serializada
+            else if (!isNaN(cell)) {
+                const num = parseFloat(cell);
+                if (num > 40000 && num < 50000) { // Rango Excel dates
+                    fecha = XLSX.SSF.parse_date_code(num);
+                    if (fecha) {
+                        fecha = new Date(fecha.y, fecha.m - 1, fecha.d);
+                    }
+                }
+            }
+            
+            if (fecha && fecha.getDate && fecha.getDate() === diaHoy && (fecha.getMonth() + 1) === mesHoy) {
+                colDiaHoy = i;
+                console.log(`✅ Fecha ${diaHoy}/${mesHoy}/${anoHoy} encontrada en columna ${i} (valor: ${cell})`);
+                break;
+            }
+        }
+        
+        if (colDiaHoy === -1) {
+            alert(`⚠️ No se encontró el día ${diaHoy}/${mesHoy}/${anoHoy} en el Excel\n\nFechas encontradas:\n${fechasRow.filter(f => f && (f instanceof Date || typeof f === 'string')).slice(0, 7).join('\n')}\n\n¿El Excel es de esta semana?`);
+            renderConductores();
+            return;
+        }
+        
+        // Headers están en fila 7 (índice 6)
+        const headersRow = rows[6] || [];
+        
+        // Buscar columnas relativas al día encontrado
+        let cocheIdx = -1, codigoIdx = -1, conductorIdx = -1, salidaIdx = -1;
+        
+        // Buscar en un rango de ±10 columnas desde colDiaHoy
+        for (let i = Math.max(0, colDiaHoy - 5); i < Math.min(headersRow.length, colDiaHoy + 15); i++) {
+            const header = (headersRow[i] || '').toString().toUpperCase();
+            
+            if (header.includes('COCHE') && header.includes('ASIG') && cocheIdx === -1) {
+                cocheIdx = i;
+            } else if (header.includes('CODIGO') && codigoIdx === -1) {
+                codigoIdx = i;
+            } else if (header.includes('CONDUCTOR') && conductorIdx === -1) {
+                conductorIdx = i;
+            } else if (header.includes('SALIDA') && salidaIdx === -1) {
+                salidaIdx = i;
+            }
+        }
+        
+        console.log(`Columnas detectadas: Coche=${cocheIdx}, Código=${codigoIdx}, Conductor=${conductorIdx}, Salida=${salidaIdx}`);
+        
+        if (cocheIdx === -1 || conductorIdx === -1 || salidaIdx === -1) {
+            alert(`❌ No se pudieron identificar todas las columnas necesarias\n\nEncontradas:\nCoche: ${cocheIdx}\nCódigo: ${codigoIdx}\nConductor: ${conductorIdx}\nHora: ${salidaIdx}`);
+            renderConductores();
+            return;
+        }
+        
+        // Extraer conductores (desde fila 8, índice 7)
+        let importados = 0;
+        let ignorados = 0;
+        
+        for (let i = 7; i < rows.length; i++) {
+            const row = rows[i];
+            if (!row) continue;
+            
+            const vehiculo = (row[cocheIdx] || '').toString().trim();
+            const codigo = (row[codigoIdx] || '').toString().trim();
+            const nombre = (row[conductorIdx] || '').toString().trim();
+            const salida = row[salidaIdx];
+            
+            // Validaciones
+            if (!vehiculo || vehiculo.length < 2) {
+                continue;
+            }
+            
+            if (!nombre || nombre.length < 3 || 
+                nombre.toUpperCase().includes('EMBRAGUE') ||
+                nombre.toUpperCase().includes('FALLO') ||
+                nombre === '0' || nombre === 'None') {
+                ignorados++;
+                console.log(`⚠️ Ignorado: ${vehiculo} - ${nombre}`);
+                continue;
+            }
+            
+            // Convertir hora
+            let horaStr = '16:15';
+            if (salida) {
+                const salidaStr = salida.toString();
+                if (salidaStr.includes(':')) {
+                    horaStr = salidaStr.substring(0, 5);
+                } else if (!isNaN(salida)) {
+                    const num = parseFloat(salida);
+                    if (num < 1) {
+                        const hours = Math.floor(num * 24);
+                        const minutes = Math.floor((num * 24 * 60) % 60);
+                        horaStr = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+                    }
+                }
+            }
+            
+            const esMinibus = vehiculo.toUpperCase().startsWith('M');
+            
+            conductores.push({
+                id: Date.now() + importados * 100,
+                vehiculo: vehiculo,
+                codigo: codigo || 'C-??',
+                nombre: nombre,
+                entrada: horaStr,
+                tipo: esMinibus ? 'M' : 'V',
+                serviciosAsignados: [],
+                fecha: currentDate
+            });
+            
+            importados++;
+            console.log(`✅ ${importados}: ${vehiculo} | ${codigo} | ${nombre} | ${horaStr}`);
+        }
+        
+        if (importados === 0) {
+            alert(`⚠️ No se encontraron conductores válidos\n\nIgnorados por error: ${ignorados}\n\nVerifica el formato del Excel`);
+            renderConductores();
+            return;
+        }
+        
+        saveConductores();
+        renderConductores();
+        
+        alert(`✅ Importación completa\n\n• ${importados} conductores importados\n• ${ignorados} filas ignoradas (EMBRAGUE, vacías, etc.)\n• Día: ${diaHoy}/${mesHoy}/${anoHoy}`);
+        
+    } catch (error) {
+        console.error('❌ Error procesando Excel:', error);
+        alert(`❌ Error leyendo Excel:\n\n${error.message}\n\nAsegúrate de que sea un archivo .xlsx válido`);
+        renderConductores();
+    }
+}
+
+function mostrarImportarTurnos() {
+    const area = document.getElementById('importTurnosArea');
+    area.style.display = area.style.display === 'none' ? 'block' : 'none';
+}
+
+function cerrarImportTurnos() {
+    document.getElementById('importTurnosArea').style.display = 'none';
+    document.getElementById('turnosTextarea').value = '';
+}
+
+function procesarTurnos() {
+    const texto = document.getElementById('turnosTextarea').value;
+    if (!texto.trim()) {
+        alert('⚠️ Pega los turnos primero');
+        return;
+    }
+    
+    const lineas = texto.split('\n').filter(l => l.trim());
+    let procesados = 0;
+    let errores = 0;
+    
+    lineas.forEach(linea => {
+        // Formato: V129 | C-92 | Yoimar José | 16:15
+        const partes = linea.split('|').map(p => p.trim());
+        
+        if (partes.length >= 4) {
+            const vehiculo = partes[0];
+            const codigo = partes[1];
+            const nombre = partes[2];
+            const entrada = partes[3];
+            
+            const esMinibus = vehiculo.toUpperCase().includes('M') || vehiculo.toLowerCase().startsWith('m');
+            
+            const conductor = {
+                id: Date.now() + procesados,
+                vehiculo: vehiculo,
+                codigo: codigo,
+                nombre: nombre,
+                entrada: entrada,
+                tipo: esMinibus ? 'M' : 'V',
+                serviciosAsignados: [],
+                fecha: currentDate
+            };
+            
+            conductores.push(conductor);
+            procesados++;
+        } else {
+            errores++;
+        }
+    });
+    
+    saveConductores();
+    
+    cerrarImportTurnos();
+    renderConductores();
+    
+    alert(`✅ ${procesados} conductores importados${errores > 0 ? `\n⚠️ ${errores} líneas con error` : ''}`);
+}
+
+function nuevoConductor() {
+    const vehiculo = prompt('Vehículo (ej: V129, M05):');
+    if (!vehiculo) return;
+    
+    const codigo = prompt('Código (ej: C-92):');
+    if (!codigo) return;
+    
+    const nombre = prompt('Nombre:');
+    if (!nombre) return;
+    
+    const entrada = prompt('Hora entrada (ej: 16:15):');
+    if (!entrada) return;
+    
+    const esMinibus = vehiculo.toUpperCase().includes('M');
+    
+    const conductor = {
+        id: Date.now(),
+        vehiculo: vehiculo,
+        codigo: codigo,
+        nombre: nombre,
+        entrada: entrada,
+        tipo: esMinibus ? 'M' : 'V',
+        serviciosAsignados: [],
+        fecha: currentDate
+    };
+    
+    conductores.push(conductor);
+    saveConductores();
+    renderConductores();
+}
+
+function renderConductores() {
+    const lista = document.getElementById('conductoresList');
+    
+    const conductoresHoy = conductores.filter(c => c.fecha === currentDate);
+    
+    if (conductoresHoy.length === 0) {
+        lista.innerHTML = `
+            <div style="grid-column: 1/-1; text-align:center; padding:40px; color:#64748b;">
+                <i class="fas fa-users" style="font-size:3rem; margin-bottom:10px; opacity:0.3;"></i>
+                <p>No hay conductores para hoy</p>
+                <p style="font-size:0.85rem; margin-top:5px;">Importa turnos o añade manualmente</p>
+            </div>
+        `;
+        return;
+    }
+    
+    conductoresHoy.forEach(c => {
+        c.serviciosAsignados = db.filter(s => s.fecha === currentDate && s.conductor === c.nombre).length;
+    });
+    
+    lista.innerHTML = conductoresHoy.map(c => {
+        const tipoColor = c.tipo === 'M' ? '#f59e0b' : '#3b82f6';
+        const tipoLabel = c.tipo === 'M' ? 'MINIBÚS' : 'ESTÁNDAR';
+        
+        return `
+            <div style="background:var(--card); border:2px solid ${tipoColor}; border-radius:8px; padding:15px;">
+                <div style="display:flex; justify-content:space-between; align-items:start; margin-bottom:10px;">
+                    <div>
+                        <div style="font-size:1.1rem; font-weight:700; color:${tipoColor};">${c.vehiculo}</div>
+                        <div style="font-size:0.75rem; color:#64748b;">${c.codigo}</div>
+                    </div>
+                    <span style="background:${tipoColor}; color:white; padding:3px 8px; border-radius:4px; font-size:0.7rem; font-weight:700;">
+                        ${tipoLabel}
+                    </span>
+                </div>
+                
+                <div style="font-weight:700; margin-bottom:5px;">${c.nombre}</div>
+                
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; font-size:0.8rem; margin-bottom:10px;">
+                    <div>
+                        <div style="color:#64748b; font-size:0.7rem;">Entrada</div>
+                        <div style="font-weight:700; color:#10b981;">${c.entrada}</div>
+                    </div>
+                    <div>
+                        <div style="color:#64748b; font-size:0.7rem;">Servicios</div>
+                        <div style="font-weight:700; color:#3b82f6;">${c.serviciosAsignados}</div>
+                    </div>
+                </div>
+                
+                <button onclick="eliminarConductor(${c.id})" style="width:100%; padding:6px; background:#ef4444; color:white; border:none; border-radius:4px; cursor:pointer; font-size:0.75rem;">
+                    <i class="fas fa-trash"></i> Eliminar
+                </button>
+            </div>
+        `;
+    }).join('');
+}
+
+function eliminarConductor(id) {
+    if (!confirm('¿Eliminar este conductor?')) return;
+    
+    conductores = conductores.filter(c => c.id !== id);
+    saveConductores();
+    renderConductores();
+}
+
+// ========== AJUSTES ==========
+function renderAjustes() {
+    // Cargar plantilla actual
+    const plantilla = localStorage.getItem('plantilla_whatsapp') || getPlantillaDefault();
+    document.getElementById('plantillaWhatsApp').value = plantilla;
+}
+
+function guardarPlantillaWhatsApp() {
+    const plantilla = document.getElementById('plantillaWhatsApp').value;
+    localStorage.setItem('plantilla_whatsapp', plantilla);
+    alert('✅ Plantilla WhatsApp guardada\n\nSe usará en todos los mensajes');
+}
+
+function restaurarPlantillaDefault() {
+    if (!confirm('¿Restaurar plantilla por defecto?\n\nPerderás la personalización actual')) return;
+    
+    const plantilla = getPlantillaDefault();
+    document.getElementById('plantillaWhatsApp').value = plantilla;
+    localStorage.setItem('plantilla_whatsapp', plantilla);
+    alert('✅ Plantilla restaurada');
+}
+
+function previsualizarMensaje() {
+    const servicioEjemplo = {
+        cliente: 'Juan Pérez',
+        terminal: 'T1',
+        loc: 'BCN-12345'
+    };
+    
+    const mensaje = generarMensajeCliente(servicioEjemplo);
+    
+    alert('📱 VISTA PREVIA:\n\n' + mensaje);
+}
+
+function añadirPuntoRecogida() {
+    const terminal = prompt('Terminal (ej: T1, T2A, SVQ):');
+    if (!terminal) return;
+    
+    const nombre = prompt('Nombre del punto de recogida:');
+    if (!nombre) return;
+    
+    const enlace = prompt('Enlace Google Maps:');
+    if (!enlace) return;
+    
+    // Aquí se guardaría en ajustes
+    alert('✅ Punto de recogida añadido\n\nEsta función se completará en próxima versión');
+}
+
+function añadirAgencia() {
+    const nombre = prompt('Nombre de la agencia:');
+    if (!nombre) return;
+    
+    const telefono = prompt('Teléfono:');
+    if (!telefono) return;
+    
+    const email = prompt('Email (opcional):');
+    
+    // Aquí se guardaría en ajustes
+    alert('✅ Agencia añadida\n\nEsta función se completará en próxima versión');
+}
+
+// ========== ASIGNACIÓN AUTOMÁTICA ==========
+let verificacionesPendientes = [];
+
+function mostrarVerificacionRecogida(servicioId) {
+    const s = db.find(x => x.id === servicioId);
+    if (!s) return;
+    
+    verificacionesPendientes.push(servicioId);
+    
+    // Sonido de alerta
+    playLandingAlert();
+    
+    // Actualizar dashboard
+    renderVerificaciones();
+    
+    // Mostrar notificación
+    if (notificationsEnabled && Notification.permission === 'granted') {
+        new Notification('⚠️ Verificación necesaria', {
+            body: `${s.cliente} - ${s.vuelo}\n¿El conductor ya recogió?`,
+            icon: '⚠️',
+            requireInteraction: true
+        });
+    }
+}
+
+function renderVerificaciones() {
+    const section = document.getElementById('verificacionesSection');
+    const lista = document.getElementById('verificacionesList');
+    
+    const pendientes = verificacionesPendientes
+        .map(id => db.find(s => s.id === id))
+        .filter(s => s && s.estado === 'PISTA');
+    
+    if (pendientes.length === 0) {
+        section.style.display = 'none';
+        return;
+    }
+    
+    section.style.display = 'block';
+    
+    lista.innerHTML = pendientes.map(s => {
+        const minTranscurridos = Math.floor((3600 - s.tiempoEspera) / 60);
+        
+        return `
+            <div style="background:rgba(245,158,11,0.1); border-left:4px solid #f59e0b; padding:15px; margin-bottom:10px; border-radius:6px;">
+                <div style="display:flex; justify-content:space-between; align-items:start; margin-bottom:10px;">
+                    <div>
+                        <div style="font-weight:700; font-size:1.1rem;">${s.cliente}</div>
+                        <div style="color:#64748b; font-size:0.85rem;">
+                            ${s.vuelo} • ${s.terminal} • ${s.conductor || 'Sin conductor'}
+                        </div>
+                        <div style="color:#f59e0b; font-size:0.85rem; margin-top:5px;">
+                            ⏱️ ${minTranscurridos} minutos transcurridos
+                        </div>
+                    </div>
+                    <div style="font-size:2rem;">⚠️</div>
+                </div>
+                
+                <div style="font-size:0.9rem; margin-bottom:15px; color:#64748b;">
+                    ¿El conductor <strong>${s.conductor || 'asignado'}</strong> ya recogió al cliente?
+                </div>
+                
+                <div style="display:flex; gap:10px;">
+                    <button onclick="marcarRecogido(${s.id})" style="flex:1; padding:10px; background:#10b981; color:white; border:none; border-radius:6px; font-weight:700; cursor:pointer;">
+                        ✅ SÍ, RECOGIÓ
+                    </button>
+                    <button onclick="marcarEsperando(${s.id})" style="flex:1; padding:10px; background:#ef4444; color:white; border:none; border-radius:6px; font-weight:700; cursor:pointer;">
+                        ❌ AÚN NO
+                    </button>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function marcarRecogido(servicioId) {
+    const s = db.find(x => x.id === servicioId);
+    if (!s) return;
+    
+    s.estadoRecogida = 'RECOGIDO';
+    s.horaRecogida = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+    
+    // Calcular cuando estará libre (1h15 de viaje)
+    const ahora = new Date();
+    const libre = new Date(ahora.getTime() + 75 * 60000); // +1h15
+    s.conductorLibreA = libre.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+    
+    // Quitar de verificaciones
+    verificacionesPendientes = verificacionesPendientes.filter(id => id !== servicioId);
+    
+    save();
+    renderVerificaciones();
+    
+    alert(`✅ Marcado como recogido\n\nConductor ${s.conductor} libre a las ${s.conductorLibreA}`);
+}
+
+function marcarEsperando(servicioId) {
+    const s = db.find(x => x.id === servicioId);
+    if (!s) return;
+    
+    s.estadoRecogida = 'ESPERANDO';
+    
+    // Conductor sigue disponible (puede estar en aeropuerto para siguiente)
+    s.conductorDisponible = true;
+    
+    // Quitar de verificaciones
+    verificacionesPendientes = verificacionesPendientes.filter(id => id !== servicioId);
+    
+    save();
+    renderVerificaciones();
+    
+    alert(`⏳ Marcado como esperando\n\nConductor ${s.conductor} disponible en aeropuerto`);
+}
+
+function asignarAutomaticamente() {
+    const conductoresHoy = conductores.filter(c => c.fecha === currentDate);
+    const serviciosSinAsignar = db.filter(s => s.fecha === currentDate && s.estado === 'PROG' && !s.conductor);
+    
+    if (conductoresHoy.length === 0) {
+        alert('⚠️ No hay conductores disponibles\n\nVe a la pestaña CONDUCTORES e importa los turnos');
+        return;
+    }
+    
+    if (serviciosSinAsignar.length === 0) {
+        alert('✅ Todos los servicios ya tienen conductor asignado');
+        return;
+    }
+    
+    const confirmMsg = `🚗 Asignar automáticamente:\n\n• ${serviciosSinAsignar.length} servicios sin conductor\n• ${conductoresHoy.length} conductores disponibles\n\nReglas SEVILLA:\n- PAX ≥5 → SOLO minibuses (M)\n- 45min promedio salida cliente\n- 1h15 duración servicio\n- Balancea carga\n\n¿Continuar?`;
+    
+    if (!confirm(confirmMsg)) return;
+    
+    // Ordenar servicios por hora
+    serviciosSinAsignar.sort((a, b) => {
+        const [h1, m1] = (a.hAterrizaje || a.hProg || "00:00").split(':').map(Number);
+        const [h2, m2] = (b.hAterrizaje || b.hProg || "00:00").split(':').map(Number);
+        return (h1 * 60 + m1) - (h2 * 60 + m2);
+    });
+    
+    let asignados = 0;
+    let errores = [];
+    
+    serviciosSinAsignar.forEach(servicio => {
+        const pax = parseInt(servicio.pax) || 0;
+        const [hServ, mServ] = (servicio.hAterrizaje || servicio.hProg).split(':').map(Number);
+        const minServicio = hServ * 60 + mServ;
+        
+        // Calcular disponibilidad de cada conductor
+        conductoresHoy.forEach(c => {
+            const [hEnt, mEnt] = c.entrada.split(':').map(Number);
+            const minEntrada = hEnt * 60 + mEnt;
+            
+            // Verificar si ya está en turno
+            c.enTurno = minServicio >= minEntrada;
+            
+            // Calcular servicios asignados
+            const serviciosAsignados = db.filter(s => 
+                s.fecha === currentDate && 
+                s.conductor === c.nombre &&
+                s.estado !== 'HIST'
+            );
+            
+            c.cargaActual = serviciosAsignados.length;
+            
+            // Calcular si está disponible para este servicio
+            c.disponible = true;
+            
+            serviciosAsignados.forEach(sa => {
+                const [hSa, mSa] = (sa.hAterrizaje || sa.hProg).split(':').map(Number);
+                const minSa = hSa * 60 + mSa;
+                
+                // Si el conductor RECOGIÓ: ocupado 1h15
+                if (sa.estadoRecogida === 'RECOGIDO' && sa.conductorLibreA) {
+                    const [hLib, mLib] = sa.conductorLibreA.split(':').map(Number);
+                    const minLibre = hLib * 60 + mLib;
+                    if (minServicio < minLibre) {
+                        c.disponible = false;
+                    }
+                }
+                // Si está ESPERANDO: disponible inmediatamente
+                else if (sa.estadoRecogida === 'ESPERANDO') {
+                    // Disponible
+                }
+                // Si no verificado aún: asumir salida 45min + viaje 1h15 = 2h total
+                else {
+                    const minLibre = minSa + 120; // 2h desde aterrizaje
+                    if (minServicio < minLibre) {
+                        c.disponible = false;
+                    }
+                }
+            });
+        });
+        
+        // Filtrar conductores elegibles
+        let elegibles = conductoresHoy.filter(c => c.enTurno && c.disponible);
+        
+        if (elegibles.length === 0) {
+            errores.push(`${servicio.codigo}: No hay conductores disponibles`);
+            return;
+        }
+        
+        // REGLA CRÍTICA: PAX ≥5 → SOLO MINIBUSES
+        if (pax >= 5) {
+            const minibuses = elegibles.filter(c => c.tipo === 'M');
+            if (minibuses.length === 0) {
+                errores.push(`${servicio.codigo}: ${pax}PAX necesita minibús pero no hay disponible`);
+                return;
+            }
+            elegibles = minibuses;
+        }
+        
+        // Asignar al conductor con menos carga
+        elegibles.sort((a, b) => a.cargaActual - b.cargaActual);
+        const conductorAsignado = elegibles[0];
+        
+        servicio.conductor = conductorAsignado.nombre;
+        asignados++;
+        
+        console.log(`✅ ${servicio.codigo} (${pax}PAX) → ${conductorAsignado.nombre} (${conductorAsignado.vehiculo})`);
+    });
+    
+    localStorage.setItem('shuttle_master_pro', JSON.stringify(db));
+    renderGestion();
+    
+    let mensaje = `✅ Asignación completa\n\n${asignados} servicios asignados`;
+    if (errores.length > 0) {
+        mensaje += `\n\n⚠️ ${errores.length} no asignados:\n${errores.slice(0, 5).join('\n')}`;
+        if (errores.length > 5) mensaje += `\n... y ${errores.length - 5} más`;
+    }
+    
+    alert(mensaje);
+}
+
+</script>
+</body>
+</html>
